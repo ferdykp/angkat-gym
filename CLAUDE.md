@@ -1,0 +1,88 @@
+# Angkat — Gym Workout Planner & Log
+
+Web app (PWA) untuk merencanakan dan mencatat latihan gym. Alurnya meniru app
+"Gym Workout Planner & Gym Log", tapi semua fitur terbuka (tanpa premium).
+Tujuan: pemakaian pribadi → portfolio → bisa dikomersialkan, jadi semua data
+selalu terikat `user_id` (siap multi-user).
+
+Spesifikasi lengkap: `docs/SPEC.md`. Screenshot referensi UI: `docs/referensi/`.
+Baca keduanya sebelum mengerjakan fitur baru.
+
+## Stack
+
+- Laravel 13, PHP 8.3+, MySQL 8
+- Blade + Tailwind CSS v4 + Alpine.js (tanpa Livewire, React, Vue, Bootstrap)
+- Auth: Laravel Fortify (headless) dengan view Blade buatan sendiri
+- Chart: Chart.js
+- Offline: IndexedDB lewat Dexie.js, service worker lewat vite-plugin-pwa (Workbox)
+- Test: Pest
+
+## Konvensi
+
+- Teks UI dalam Bahasa Indonesia (siapkan `lang/id` dan `lang/en`). Kode, nama
+  tabel, kolom, dan komentar dalam bahasa Inggris.
+- Mobile-first: lebar target 375–430 px, bottom nav 5 tab
+  (Training, Custom, Exercises, Report, Me). Di desktop tampil sebagai kolom
+  tengah maks 480 px.
+- Warna utama biru `#3B4BD8`, set selesai hijau `#3E8E41`, latar `#F2F2F7`,
+  kartu putih rounded-2xl. Font: Outfit (Google Fonts).
+- Controller tipis; logika domain di `app/Services` (PlanGenerator,
+  PersonalRecordDetector, WorkoutStats). Validasi lewat Form Request.
+- Setiap query data user harus di-scope ke user yang login (Policy atau
+  global scope). Jangan pernah percaya `user_id` dari request.
+- Satuan disimpan dalam metrik (kg, cm). Konversi ke lbs/ft hanya di tampilan.
+
+## Aturan domain
+
+- Estimasi 1RM (Epley): `weight * (1 + reps / 30)`, dibulatkan 0,5 kg.
+- BMI: `weight_kg / (height_m ^ 2)`, 1 desimal.
+- Volume: jumlah `weight * reps` dari set yang `is_completed` dan
+  `set_type != warmup`.
+- Jenis PR: `max_weight`, `e1rm`, `set_volume`, `max_reps`. Dihitung saat
+  workout di-FINISH, disimpan di `personal_records` (unik per user, exercise,
+  type).
+- Status workout: `active` → `paused` (Away for a while) → `active` →
+  `finished`. Quit = hapus workout. Restart = reset set & timer.
+- Exercise bawaan punya `user_id = null`; custom exercise punya `user_id`.
+- Plan dari onboarding disimpan sebagai `routines` dengan `source = 'plan'`;
+  buatan user `source = 'custom'`.
+
+## Tabel
+
+users, user_profiles, muscles, exercises, exercise_muscle, routines,
+routine_items, workouts, workout_sets, personal_records, body_measurements.
+Detail kolom ada di `docs/SPEC.md` bagian "Skema database".
+
+## Offline & sync
+
+- Sesi workout yang berjalan disimpan di IndexedDB setiap kali set berubah.
+- Setiap workout punya `client_uuid` dari browser. Endpoint sync bersifat
+  idempotent: kirim ulang dengan `client_uuid` yang sama tidak membuat duplikat.
+- Rest timer memakai Screen Wake Lock API + `navigator.vibrate`, dengan
+  fallback suara.
+
+## Aset
+
+- Data exercise dari free-exercise-db (public domain) di
+  `database/data/exercises.json`, gambar di `public/exercise-images/` (bukan `public/exercises/`:
+  folder itu akan bentrok dengan route `/exercises`).
+- Setiap gambar `.webp` punya pasangan `.thumb.webp` (lebar 200 px) untuk daftar
+  (`App\Support\Images`). Dibuat oleh `exercises:import` dan saat upload foto custom
+  (foto juga dikecilkan ke WebP 960 px). Gambar non-WebP tidak punya thumbnail.
+- Body map otot = SVG buatan sendiri (`resources/svg/body-front.svg`,
+  `body-back.svg`), satu `<path id="muscle-{slug}">` per otot.
+- Jangan pakai gambar, foto, atau ikon dari app referensi.
+
+## Perintah
+
+- `composer dev` — server, queue, Vite sekaligus
+- `php artisan migrate:fresh --seed` — reset DB + seed exercise
+- `./vendor/bin/pest` — jalankan test
+- `./vendor/bin/pint` — format kode
+
+## Cara kerja
+
+- Kerjakan per tahap sesuai `docs/PROMPTS.md`. Selesaikan satu tahap,
+  pastikan test lulus, baru lanjut.
+- Tulis test Pest untuk setiap service domain dan endpoint.
+- Jangan menambah package baru tanpa menyebut alasannya.

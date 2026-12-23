@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 0 140 400" role="img" aria-label="Body front">
+  <g class="body-outline">
+  <ellipse cx="100" cy="28" rx="17" ry="21"/>
+  <path d="M44 192 Q40 204 44 214 L54 214 Q57 203 54 192 Z M 156 192 Q 160 204 156 214 L 146 214 Q 143 203 146 192 Z"/>
+  <path d="M80 376 L93 376 L95 392 L74 394 Z M 120 376 L 107 376 L 105 392 L 126 394 Z"/>
+  <path d="M76 296 Q70 332 78 372 L93 372 Q98 332 94 296 Z M 124 296 Q 130 332 122 372 L 107 372 Q 102 332 106 296 Z"/>
+  <path d="M72 106 Q70 140 74 174 L87 178 L86 112 Z M 128 106 Q 130 140 126 174 L 113 178 L 114 112 Z"/>
+  <path d="M89 182 Q100 190 111 182 L104 198 L96 198 Z"/>
+  </g>
+  <path id="muscle-neck" data-group="shoulders" d="M91 50 L109 50 L110 63 L90 63 Z"><title>neck</title></path>
+  <path id="muscle-traps" data-group="back" d="M89 60 L72 69 L88 70 Z M 111 60 L 128 69 L 112 70 Z"><title>traps</title></path>
+  <path id="muscle-shoulders" data-group="shoulders" d="M70 71 Q54 72 50 90 Q56 96 64 92 Q70 84 74 74 Z M 130 71 Q 146 72 150 90 Q 144 96 136 92 Q 130 84 126 74 Z"><title>shoulders</title></path>
+  <path id="muscle-chest" data-group="chest" d="M99 72 L77 73 Q66 86 72 104 Q86 110 99 107 Z M 101 72 L 123 73 Q 134 86 128 104 Q 114 110 101 107 Z"><title>chest</title></path>
+  <path id="muscle-biceps" data-group="arms" d="M51 95 Q45 114 50 134 L62 133 Q68 113 65 95 Z M 149 95 Q 155 114 150 134 L 138 133 Q 132 113 135 95 Z"><title>biceps</title></path>
+  <path id="muscle-forearms" data-group="arms" d="M49 139 Q42 162 44 188 L54 189 Q63 164 63 139 Z M 151 139 Q 158 162 156 188 L 146 189 Q 137 164 137 139 Z"><title>forearms</title></path>
+  <path id="muscle-abdominals" data-group="core" d="M87 111 L113 111 L111 178 Q100 186 89 178 Z"><title>abdominals</title></path>
+  <path id="muscle-abductors" data-group="legs" d="M74 176 Q66 192 70 210 L77 201 L82 182 Z M 126 176 Q 134 192 130 210 L 123 201 L 118 182 Z"><title>abductors</title></path>
+  <path id="muscle-quadriceps" data-group="legs" d="M78 200 Q69 240 75 290 L94 290 Q98 250 94 200 Z M 122 200 Q 131 240 125 290 L 106 290 Q 102 250 106 200 Z"><title>quadriceps</title></path>
+  <path id="muscle-adductors" data-group="legs" d="M84 188 L98 196 L98 246 L95 252 Q95 220 86 198 Z M 116 188 L 102 196 L 102 246 L 105 252 Q 105 220 114 198 Z"><title>adductors</title></path>
+</svg>

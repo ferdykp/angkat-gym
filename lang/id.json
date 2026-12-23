@@ -1,0 +1,13 @@
+{
+    "Beginner": "Pemula",
+    "Intermediate": "Menengah",
+    "Expert": "Ahli",
+    ":count rekor baru|:count rekor baru": ":count rekor baru|:count rekor baru",
+    ":count minggu beruntun|:count minggu beruntun": ":count minggu beruntun|:count minggu beruntun",
+    ":count gerakan|:count gerakan": ":count gerakan|:count gerakan",
+    ":count workout selesai|:count workout selesai": ":count workout selesai|:count workout selesai",
+    ":count gerakan baru akan dibuat sebagai custom|:count gerakan baru akan dibuat sebagai custom": ":count gerakan baru akan dibuat sebagai custom|:count gerakan baru akan dibuat sebagai custom",
+    ":count sesi bulan ini|:count sesi bulan ini": ":count sesi bulan ini|:count sesi bulan ini",
+    "password-updated": "Password diperbarui.",
+    "profile-information-updated": "Profil diperbarui."
+}

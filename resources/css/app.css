@@ -1,0 +1,141 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../js/**/*.js';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-primary: #3B4BD8;
+    --color-primary-dark: #2F3CB0;
+    --color-primary-soft: #E8EAFB;
+    --color-done: #3E8E41;
+    --color-done-soft: #E4F2E5;
+    --color-warn: #E8912D;
+    --color-danger: #D93B3B;
+}
+
+/* Semantic colors swap in dark mode, so views never need dark: variants for basics. */
+@theme inline {
+    --color-surface: var(--app-surface);
+    --color-card: var(--app-card);
+    --color-ink: var(--app-ink);
+    --color-muted: var(--app-muted);
+    --color-line: var(--app-line);
+    --color-field: var(--app-field);
+}
+
+:root {
+    --app-surface: #F2F2F7;
+    --app-card: #FFFFFF;
+    --app-ink: #111827;
+    --app-muted: #6B7280;
+    --app-line: #E5E7EB;
+    --app-field: #F4F5F8;
+    color-scheme: light;
+}
+
+.dark {
+    --app-surface: #0C0D12;
+    --app-card: #17181F;
+    --app-ink: #F3F4F6;
+    --app-muted: #9CA3AF;
+    --app-line: #2A2C36;
+    --app-field: #21232C;
+    --color-primary-soft: #23285A;
+    --color-done-soft: #1C3320;
+    color-scheme: dark;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+html {
+    -webkit-tap-highlight-color: transparent;
+}
+
+@utility card {
+    @apply rounded-2xl bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)];
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold tracking-wide transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100;
+}
+
+@utility btn-primary {
+    @apply btn bg-primary text-white shadow-[0_6px_16px_-6px_rgba(59,75,216,0.6)] hover:bg-primary-dark;
+}
+
+@utility btn-soft {
+    @apply btn bg-primary-soft text-primary;
+}
+
+@utility btn-ghost {
+    @apply btn border border-line bg-card text-ink;
+}
+
+@utility btn-danger {
+    @apply btn bg-danger text-white;
+}
+
+@utility icon-btn {
+    @apply inline-flex size-10 items-center justify-center rounded-full text-ink transition hover:bg-field active:scale-95;
+}
+
+@utility input {
+    @apply w-full rounded-xl border border-transparent bg-field px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20;
+}
+
+@utility label {
+    @apply mb-1.5 block text-sm font-medium text-muted;
+}
+
+@utility chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-2 text-sm font-medium text-ink transition;
+}
+
+@utility chip-active {
+    @apply border-primary bg-primary text-white;
+}
+
+@utility option-card {
+    @apply flex w-full items-center gap-4 rounded-2xl border-2 border-transparent bg-card p-4 text-left transition active:scale-[0.99];
+}
+
+@utility option-card-active {
+    @apply border-primary bg-primary-soft;
+}
+
+@utility section-title {
+    @apply mb-3 text-lg font-bold text-ink;
+}
+
+@utility num-input {
+    @apply w-full rounded-lg bg-field py-2 text-center text-base font-semibold text-ink tabular-nums outline-none focus:ring-2 focus:ring-primary/40;
+    }
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    scrollbar-width: none;
+}
+
+/* Body map */
+.body-map [id^='muscle-'] {
+    fill: var(--app-line);
+    transition: fill 0.25s, opacity 0.25s;
+}
+
+.body-map .body-outline {
+    fill: var(--app-field);
+}
+
+.body-map.interactive [id^='muscle-'] {
+    cursor: pointer;
+}

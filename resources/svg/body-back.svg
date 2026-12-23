@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 0 140 400" role="img" aria-label="Body back">
+  <g class="body-outline">
+  <ellipse cx="100" cy="28" rx="17" ry="21"/>
+  <path d="M44 192 Q40 204 44 214 L54 214 Q57 203 54 192 Z M 156 192 Q 160 204 156 214 L 146 214 Q 143 203 146 192 Z"/>
+  <path d="M80 376 L93 376 L95 392 L74 394 Z M 120 376 L 107 376 L 105 392 L 126 394 Z"/>
+  <path d="M88 172 L99 172 L99 174 L80 176 Z M 112 172 L 101 172 L 101 174 L 120 176 Z"/>
+  </g>
+  <path id="muscle-neck" data-group="shoulders" d="M91 50 L109 50 L110 60 L90 60 Z"><title>neck</title></path>
+  <path id="muscle-traps" data-group="back" d="M100 58 L74 71 L88 92 L100 99 L112 92 L126 71 Z"><title>traps</title></path>
+  <path id="muscle-shoulders" data-group="shoulders" d="M70 71 Q54 72 50 90 Q56 96 64 92 Q70 84 74 74 Z M 130 71 Q 146 72 150 90 Q 144 96 136 92 Q 130 84 126 74 Z"><title>shoulders</title></path>
+  <path id="muscle-middle-back" data-group="back" d="M88 95 L100 102 L112 95 L110 130 L90 130 Z"><title>middle-back</title></path>
+  <path id="muscle-lats" data-group="back" d="M75 92 L86 97 L87 132 L95 152 Q84 158 80 150 Q69 122 69 96 Z M 125 92 L 114 97 L 113 132 L 105 152 Q 116 158 120 150 Q 131 122 131 96 Z"><title>lats</title></path>
+  <path id="muscle-lower-back" data-group="back" d="M90 134 L110 134 L112 170 L88 170 Z"><title>lower-back</title></path>
+  <path id="muscle-triceps" data-group="arms" d="M51 95 Q45 114 50 134 L62 133 Q68 113 65 95 Z M 149 95 Q 155 114 150 134 L 138 133 Q 132 113 135 95 Z"><title>triceps</title></path>
+  <path id="muscle-forearms" data-group="arms" d="M49 139 Q42 162 44 188 L54 189 Q63 164 63 139 Z M 151 139 Q 158 162 156 188 L 146 189 Q 137 164 137 139 Z"><title>forearms</title></path>
+  <path id="muscle-glutes" data-group="glutes" d="M99 175 L77 178 Q67 198 77 218 L99 216 Z M 101 175 L 123 178 Q 133 198 123 218 L 101 216 Z"><title>glutes</title></path>
+  <path id="muscle-hamstrings" data-group="legs" d="M78 222 Q71 255 77 292 L95 292 Q99 255 97 222 Z M 122 222 Q 129 255 123 292 L 105 292 Q 101 255 103 222 Z"><title>hamstrings</title></path>
+  <path id="muscle-calves" data-group="legs" d="M78 302 Q69 332 79 372 L93 372 Q100 332 95 302 Z M 122 302 Q 131 332 121 372 L 107 372 Q 100 332 105 302 Z"><title>calves</title></path>
+</svg>

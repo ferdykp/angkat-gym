@@ -1,0 +1,5 @@
+[
+  {"id": "Barbell_Bench_Press", "name": "Barbell Bench Press", "force": "push", "level": "beginner", "mechanic": "compound", "equipment": "barbell", "primaryMuscles": ["chest"], "secondaryMuscles": ["triceps", "shoulders"], "instructions": ["Lie down.", "Press."], "category": "strength", "images": ["Barbell_Bench_Press/0.jpg"]},
+  {"id": "Plank", "name": "Plank", "force": "static", "level": "beginner", "mechanic": "isolation", "equipment": "body only", "primaryMuscles": ["abdominals"], "secondaryMuscles": [], "instructions": ["Hold."], "category": "strength", "images": []},
+  {"id": "Pushups", "name": "Pushups", "force": "push", "level": "beginner", "mechanic": "compound", "equipment": "body only", "primaryMuscles": ["chest"], "secondaryMuscles": ["lower back"], "instructions": ["Push."], "category": "strength", "images": []}
+]

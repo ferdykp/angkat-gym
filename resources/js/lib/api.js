@@ -1,0 +1,63 @@
+const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content;
+
+/** fetch wrapper: JSON in/out, CSRF, throws Error with .status and .data on non-2xx. */
+export async function api(url, { method = 'GET', body, signal, keepalive } = {}) {
+    const res = await fetch(url, {
+        method,
+        signal,
+        keepalive,
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': csrf(),
+            ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    const data = res.status === 204 ? null : await res.json().catch(() => null);
+    if (!res.ok) {
+        const err = new Error(data?.message || res.statusText);
+        err.status = res.status;
+        err.data = data;
+        throw err;
+    }
+    return data;
+}
+
+export const toast = (msg) => window.dispatchEvent(new CustomEvent('toast', { detail: msg }));
+
+export const uuid = () =>
+    crypto.randomUUID?.() ??
+    '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
+        (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16),
+    );
+
+export const LBS = 2.20462;
+
+/** kg (storage) -> display number in the user's unit, 1 decimal max. */
+export const toDisplay = (kg, unit = window.Angkat?.unit) => {
+    if (kg === null || kg === undefined || kg === '') return '';
+    const v = unit === 'lbs' ? kg * LBS : kg;
+    return Math.round(v * 10) / 10;
+};
+
+/** display number -> kg (storage), 2 decimals. */
+export const fromDisplay = (value, unit = window.Angkat?.unit) => {
+    if (value === '' || value === null || value === undefined || Number.isNaN(Number(value))) return null;
+    const v = Number(value);
+    return Math.round((unit === 'lbs' ? v / LBS : v) * 100) / 100;
+};
+
+/** Number for display text (not inputs): locale decimal comma, max 1 decimal. */
+export const fmtNum = (v) => (v === null || v === undefined || v === '' ? '' : Number(v).toLocaleString(window.Angkat?.locale === 'en' ? 'en-US' : 'id-ID', { maximumFractionDigits: 1 }));
+
+export const e1rm = (weight, reps) => (weight > 0 && reps > 0 ? Math.round(weight * (1 + reps / 30) * 2) / 2 : 0);
+
+export const fmtClock = (s) => {
+    s = Math.max(0, Math.floor(s));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = String(s % 60).padStart(2, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+};

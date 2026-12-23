@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\RoutineSource;
+use App\Enums\WorkoutStatus;
+use App\Models\Routine;
+use App\Models\Workout;
+use App\Services\WorkoutStats;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class TrainingController extends Controller
+{
+    public function index(Request $request, WorkoutStats $stats): View
+    {
+        $user = $request->user();
+        $plan = Routine::active()->where('source', RoutineSource::Plan)->orderBy('day_index')
+            ->with('items.exercise.muscles')->get();
+
+        // Suggest the day after the most recently performed one.
+        $last = $plan->filter->last_performed_at->sortByDesc('last_performed_at')->first();
+        $next = $last ? $plan->first(fn ($r) => $r->day_index > $last->day_index) ?? $plan->first() : $plan->first();
+
+        return view('training.index', [
+            'user' => $user,
+            'plan' => $plan,
+            'next' => $next,
+            'week' => $stats->week($user),
+            'open' => Workout::whereIn('status', [WorkoutStatus::Active, WorkoutStatus::Paused])->latest('updated_at')->first(),
+        ]);
+    }
+}
