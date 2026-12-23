@@ -34,7 +34,7 @@
     --app-primary: #3B4BD8;
     --app-primary-ink: #3B4BD8;
     --app-primary-soft: #ECEEFC;
-    --app-done: #3E8E41;
+    --app-done: #38853B; /* brand #3E8E41, darkened so white text passes 4.5:1 */
     --app-done-ink: #2F7A33;
     --app-done-soft: #E8F3E8;
     --app-warn: #A15C00;

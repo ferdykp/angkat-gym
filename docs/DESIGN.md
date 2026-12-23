@@ -20,7 +20,7 @@ berukuran sama, emoji sebagai ikon, animasi hiasan (lambaian, stagger).
 | line | #E3E4EA | #2A2C32 | garis rambut pemisah |
 | ink / muted | #14161C / #62666F | #F2F3F5 / #8E929C | teks |
 | primary | #3B4BD8 | #6E7BF2 | aksi & pilihan |
-| done | #3E8E41 | #4FA352 | set selesai |
+| done | #38853B | #38853B | set selesai (brand #3E8E41, digelapkan agar teks putih 4,5:1) |
 | warn | #C27A0E | #E0A030 | rekor, peringatan |
 | danger | #D93B3B | #EF5B5B | hapus |
 

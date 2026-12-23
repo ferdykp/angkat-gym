@@ -17,7 +17,7 @@
 </div>
 
 {{-- Pause menu --}}
-<div x-show="pauseMenu" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-50 flex justify-center bg-surface">
+<div x-show="pauseMenu" x-cloak x-transition.opacity.duration.150ms class="fixed inset-0 z-50 flex justify-center bg-surface" x-trap.noscroll="pauseMenu" @keydown.escape.window="pauseMenu = false">
     <div class="flex w-full max-w-[480px] flex-col px-4 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label="{{ __('Menu jeda') }}">
         <span class="mb-4 flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-ink"><x-icon name="pause" class="size-6" /></span>
         <p class="px-1 text-[13px] font-medium text-muted">{{ __('Dijeda') }}</p>
@@ -103,7 +103,7 @@
 
 {{-- Offline summary --}}
 <div x-show="sheet === 'summary'" x-cloak class="fixed inset-0 z-50 flex justify-center bg-surface">
-    <div class="flex w-full max-w-[480px] flex-col px-4 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label="{{ __('Workout selesai!') }}">
+    <div class="flex w-full max-w-[480px] flex-col px-4 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label="{{ __('Workout selesai!') }}" x-trap.noscroll="sheet === 'summary'">
         <span class="mb-4 flex size-14 items-center justify-center rounded-full bg-done-soft text-done-ink"><x-icon name="medal" class="size-7 animate-[trophy_700ms_var(--ease-out)]" :duo="true" /></span>
         <p class="flex items-center gap-1.5 px-1 text-sm font-medium text-done-ink"><x-icon name="check" class="size-4" :stroke="2.4" /> {{ __('Tersimpan di perangkat') }}</p>
         <h2 class="mt-2 px-1 text-[28px] leading-[34px] font-semibold">{{ __('Workout selesai!') }}</h2>
@@ -128,7 +128,7 @@
             [__('Jeda kapan saja'), __('Tombol jeda di kiri atas: tinggalkan sebentar, ulangi, atau buang sesi. Semua tersimpan walau tanpa sinyal.')],
         ];
     @endphp
-    <div class="card w-full max-w-[456px] p-5" role="dialog" aria-modal="true" aria-label="{{ __('Panduan') }}">
+    <div class="card w-full max-w-[456px] p-5" role="dialog" aria-modal="true" aria-label="{{ __('Panduan') }}" x-trap="guideStep >= 0">
         @foreach ($steps as $i => [$title, $text])
             <div x-show="guideStep === {{ $i }}">
                 <p class="text-[13px] text-muted tabular-nums">{{ $i + 1 }} / {{ count($steps) }}</p>

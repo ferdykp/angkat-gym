@@ -4,7 +4,7 @@
     <template x-teleport="body">
         <div x-show="open" x-cloak class="fixed inset-0 z-50 flex justify-center bg-black/40" @keydown.escape.window="open = false">
             <div x-show="open" x-transition:enter="transition duration-250 ease-out" x-transition:enter-start="translate-y-6 opacity-0"
-                 class="relative flex h-dvh w-full max-w-[480px] flex-col bg-surface" role="dialog" aria-modal="true" aria-label="{{ __('Pilih gerakan') }}">
+                 class="relative flex h-dvh w-full max-w-[480px] flex-col bg-surface" x-trap.noscroll="open" role="dialog" aria-modal="true" aria-label="{{ __('Pilih gerakan') }}">
                 <header class="flex items-center gap-1 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
                     <button type="button" class="icon-btn" @click="open = false" aria-label="{{ __('Tutup') }}"><x-icon name="x" /></button>
                     <h2 class="flex-1 text-[17px] font-semibold" x-text="multiple ? @js(__('Tambah gerakan')) : @js(__('Ganti gerakan'))"></h2>

@@ -5,6 +5,7 @@
         <header class="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-surface px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
             <a href="{{ $routine->exists ? route('routines.show', $routine) : route('custom') }}" class="icon-btn" aria-label="{{ __('Kembali') }}"><x-icon name="chevron-left" /></a>
             <div class="min-w-0 flex-1">
+                <h1 class="sr-only" x-text="name"></h1>
                 <input x-show="editingName" x-ref="name" x-model="name" @blur="editingName = false" @keydown.enter="editingName = false"
                        class="input h-10 text-[17px] font-semibold" maxlength="80" aria-label="{{ __('Nama workout') }}">
                 <button x-show="!editingName" type="button" class="flex max-w-full items-center gap-2 text-left" @click="editingName = true; $nextTick(() => $refs.name.select())">

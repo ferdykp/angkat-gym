@@ -25,7 +25,7 @@ Baca keduanya sebelum mengerjakan fitur baru.
 - Mobile-first: lebar target 375–430 px, bottom nav 5 tab
   (Training, Custom, Exercises, Report, Me). Di desktop tampil sebagai kolom
   tengah maks 480 px.
-- Warna utama biru `#3B4BD8`, set selesai hijau `#3E8E41`, latar `#F2F2F7`,
+- Warna utama biru `#3B4BD8`, set selesai hijau `#3E8E41` (di UI `#38853B` agar teks putih lolos kontras 4,5:1), latar `#F2F2F7`,
   kartu putih rounded-2xl. Font: Outfit (Google Fonts).
 - Controller tipis; logika domain di `app/Services` (PlanGenerator,
   PersonalRecordDetector, WorkoutStats). Validasi lewat Form Request.

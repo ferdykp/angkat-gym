@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import focus from '@alpinejs/focus';
 import sort from '@alpinejs/sort';
 import chart from './components/chart';
 import exerciseBrowser from './components/exerciseBrowser';
@@ -16,6 +17,7 @@ window.startWorkout = startWorkout;
 window.openSessions = openSessions;
 window.pendingDelete = pendingDelete;
 
+Alpine.plugin(focus);
 Alpine.plugin(sort);
 Alpine.data('chart', chart);
 Alpine.data('exerciseBrowser', exerciseBrowser);

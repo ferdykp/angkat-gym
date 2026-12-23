@@ -18,8 +18,9 @@
                 <div class="flex h-14 items-center gap-1 px-2">
                     <button type="button" class="icon-btn" @click="pauseMenu = true" aria-label="{{ __('Jeda') }}" data-guide="back"><x-icon name="pause" class="size-5" /></button>
                     <div class="min-w-0 flex-1 text-center">
-                        <button type="button" class="block w-full truncate text-[13px] text-muted" @click="rename()" x-text="s.name" aria-label="{{ __('Ubah nama workout') }}"></button>
-                        <button type="button" class="text-[17px] leading-tight font-semibold tabular-nums" @click="editTimer()" aria-label="{{ __('Koreksi timer') }}" x-text="clock"></button>
+                        <h1 class="sr-only" x-text="s.name"></h1>
+                        <button type="button" class="block min-h-6 w-full truncate text-[13px] text-muted" @click="rename()" x-text="s.name" aria-label="{{ __('Ubah nama workout') }}"></button>
+                        <button type="button" class="min-h-6 text-[17px] leading-tight font-semibold tabular-nums" @click="editTimer()" aria-label="{{ __('Koreksi timer') }}" x-text="clock"></button>
                     </div>
                     <button type="button" class="btn btn-sm mr-1 bg-done text-white" @click="requestFinish()">{{ __('Selesai') }}</button>
                 </div>
