@@ -130,14 +130,14 @@ class PlanGenerator
     public static function templateLabel(string $template): string
     {
         return match ($template) {
-            'full_a' => __('Seluruh Tubuh A'),
-            'full_b' => __('Seluruh Tubuh B'),
-            'full_c' => __('Seluruh Tubuh C'),
-            'upper' => __('Tubuh Atas'),
-            'lower' => __('Tubuh Bawah'),
-            'push' => __('Dorong'),
-            'pull' => __('Tarik'),
-            'legs' => __('Kaki'),
+            'full_a' => __('Full Body A'),
+            'full_b' => __('Full Body B'),
+            'full_c' => __('Full Body C'),
+            'upper' => __('Upper Body'),
+            'lower' => __('Lower Body'),
+            'push' => __('Push'),
+            'pull' => __('Pull'),
+            'legs' => __('Legs'),
         };
     }
 
@@ -175,7 +175,7 @@ class PlanGenerator
                 ->map(fn ($e) => $this->prescribe($e, $e->mechanic === 'compound' ? 'compound' : 'isolation', $profile))
                 ->values()->all();
             $days[] = [
-                'name' => __('Hari :n · :label', ['n' => $i + 1, 'label' => self::templateLabel($template)]),
+                'name' => __('Day :n · :label', ['n' => $i + 1, 'label' => self::templateLabel($template)]),
                 'template' => $template,
                 'items' => $items,
             ];
@@ -210,9 +210,9 @@ class PlanGenerator
     {
         $split = self::splitFor($profile->days_per_week, $profile->experience, self::wantsFullBody($profile));
         $kind = match ($split[0]) {
-            'full_a' => __('Seluruh Tubuh'),
-            'upper' => __('Atas/Bawah'),
-            default => count($split) === 5 ? __('PPL + Atas/Bawah') : __('Push/Pull/Legs'),
+            'full_a' => __('Full Body'),
+            'upper' => __('Upper/Lower'),
+            default => count($split) === 5 ? __('PPL + Upper/Lower') : __('Push/Pull/Legs'),
         };
 
         return $profile->goal->label().' · '.$kind;

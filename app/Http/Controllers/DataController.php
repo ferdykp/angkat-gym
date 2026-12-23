@@ -51,7 +51,7 @@ class DataController extends Controller
             return back()->withErrors(['file' => $e->getMessage()]);
         }
         if (! $parsed['workouts']) {
-            return back()->withErrors(['file' => __('Tidak ada workout yang bisa dibaca dari file ini.')]);
+            return back()->withErrors(['file' => __('No workouts could be read from this file.')]);
         }
 
         $token = Str::random(32);
@@ -72,11 +72,11 @@ class DataController extends Controller
         $token = $request->validate(['token' => ['required', 'string', 'size:32']])['token'];
         $workouts = Cache::pull("import:{$request->user()->id}:{$token}");
         if (! $workouts) {
-            return redirect()->route('me')->withErrors(['file' => __('Pratinjau kedaluwarsa. Unggah ulang file.')]);
+            return redirect()->route('me')->withErrors(['file' => __('Preview expired. Upload the file again.')]);
         }
 
         $result = $importer->import($request->user(), $workouts);
 
-        return redirect()->route('report')->with('toast', __(':n workout diimpor, :s dilewati (sudah ada).', ['n' => $result['workouts'], 's' => $result['skipped']]));
+        return redirect()->route('report')->with('toast', __(':n workouts imported, :s skipped (already present).', ['n' => $result['workouts'], 's' => $result['skipped']]));
     }
 }

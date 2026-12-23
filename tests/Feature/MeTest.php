@@ -23,8 +23,8 @@ it('updates settings and switches language', function () {
     $this->actingAs($this->user)->put('/me/settings', ['weight_unit' => 'lbs', 'theme' => 'dark', 'sound_enabled' => '0', 'default_rest_seconds' => 120])->assertRedirect();
     expect($this->user->profile->fresh())->weight_unit->toBe('lbs')->theme->toBe('dark')->sound_enabled->toBeFalse()->default_rest_seconds->toBe(120);
 
-    $this->put('/me/settings', ['locale' => 'en']);
-    $this->get('/me')->assertSee('General settings');
+    $this->put('/me/settings', ['locale' => 'id']);
+    $this->get('/me')->assertSee('Pengaturan umum');
 
     $this->put('/me/settings', ['theme' => 'neon'])->assertSessionHasErrors('theme');
 });
@@ -49,14 +49,14 @@ it('regenerates the plan and archives the old one', function () {
     expect($old->fresh()->archived_at)->not->toBeNull();
 });
 
-it('requires typing HAPUS and the password to delete the account', function () {
+it('requires typing DELETE and the password to delete the account', function () {
     $this->user->forceFill(['password' => Hash::make('secret-pass')])->save();
     Workout::factory()->for($this->user)->create();
 
-    $this->actingAs($this->user)->delete('/me/account', ['confirmation' => 'hapus', 'password' => 'secret-pass'])->assertSessionHasErrorsIn('deleteAccount', 'confirmation');
-    $this->delete('/me/account', ['confirmation' => 'HAPUS', 'password' => 'wrong'])->assertSessionHasErrorsIn('deleteAccount', 'password');
+    $this->actingAs($this->user)->delete('/me/account', ['confirmation' => 'delete', 'password' => 'secret-pass'])->assertSessionHasErrorsIn('deleteAccount', 'confirmation');
+    $this->delete('/me/account', ['confirmation' => 'DELETE', 'password' => 'wrong'])->assertSessionHasErrorsIn('deleteAccount', 'password');
 
-    $this->delete('/me/account', ['confirmation' => 'HAPUS', 'password' => 'secret-pass'])->assertRedirect('/login');
+    $this->delete('/me/account', ['confirmation' => 'DELETE', 'password' => 'secret-pass'])->assertRedirect('/login');
     $this->assertGuest();
     expect(User::find($this->user->id))->toBeNull()->and(Workout::withoutGlobalScopes()->count())->toBe(0);
 });
@@ -74,7 +74,7 @@ it('exports CSV and re-imports it idempotently with preview', function () {
     // Fresh account imports the file.
     $other = onboardedUser();
     $file = UploadedFile::fake()->createWithContent('export.csv', $csv);
-    $preview = $this->actingAs($other)->post('/me/import', ['file' => $file, 'unit' => 'kg'])->assertOk()->assertSee('Import 1 workout');
+    $preview = $this->actingAs($other)->post('/me/import', ['file' => $file, 'unit' => 'kg'])->assertOk()->assertSee('Import 1 workouts');
     $token = $preview->viewData('token');
 
     $this->post('/me/import/confirm', ['token' => $token])->assertRedirect('/report');
@@ -109,6 +109,6 @@ it('rejects unknown CSV formats', function () {
 
 it('shows translated Fortify status messages and a password visibility toggle', function () {
     $this->actingAs($this->user)->withSession(['status' => 'password-updated'])->get('/me')
-        ->assertSee('Password diperbarui.')->assertDontSee('password-updated')
-        ->assertSee('Tampilkan password');
+        ->assertSee('Password updated.')->assertDontSee('password-updated')
+        ->assertSee('Show password');
 });

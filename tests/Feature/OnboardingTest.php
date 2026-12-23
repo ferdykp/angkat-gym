@@ -35,9 +35,9 @@ it('stores the profile, first weigh-in and a generated plan', function () {
         ->and($user->bodyMeasurements()->count())->toBe(1)
         ->and($user->routines()->where('source', RoutineSource::Plan)->count())->toBe(4);
 
-    $this->get('/onboarding/result')->assertOk()->assertSee('Proyeksi 1RM');
+    $this->get('/onboarding/result')->assertOk()->assertSee('8-week 1RM projection');
     $this->get('/onboarding')->assertRedirect('/training');
-    $this->get('/training')->assertOk()->assertSee('Hari 1');
+    $this->get('/training')->assertOk()->assertSee('Day 1');
     $this->postJson('/onboarding', answers())->assertStatus(409);
 });
 
@@ -46,7 +46,7 @@ it('stores whole-body focus on its own', function () {
     $this->actingAs($user)->postJson('/onboarding', answers(['focus_areas' => ['full', 'chest']]))->assertCreated();
 
     expect($user->fresh()->profile->focus_areas)->toBe(['full']);
-    $this->get('/onboarding/result')->assertOk()->assertSee('Seluruh tubuh');
+    $this->get('/onboarding/result')->assertOk()->assertSee('Full body');
 });
 
 it('ignores lifts for beginners and validates answers', function () {

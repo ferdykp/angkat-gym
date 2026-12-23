@@ -10,7 +10,7 @@
                {{ $attributes->except('value')->merge(['class' => 'input'.($password ? ' pr-12' : '')]) }}>
         @if ($password)
             <button type="button" class="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted hover:text-ink" @click="show = !show"
-                    :aria-label="show ? @js(__('Sembunyikan password')) : @js(__('Tampilkan password'))" :aria-pressed="show">
+                    :aria-label="show ? @js(__('Hide password')) : @js(__('Show password'))" :aria-pressed="show">
                 <x-icon name="eye" class="size-5" x-show="!show" />
                 <x-icon name="eye-off" class="size-5" x-show="show" x-cloak />
             </button>

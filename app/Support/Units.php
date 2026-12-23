@@ -20,7 +20,7 @@ final class Units
         $unit ??= self::weightUnit();
         $value = $unit === 'lbs' ? $kg * self::LBS_PER_KG : $kg;
 
-        return rtrim(rtrim(number_format($value, 1, ',', '.'), '0'), ',').' '.$unit;
+        return self::number($value, 1).' '.$unit;
     }
 
     public static function volume(float $kg, ?string $unit = null): string
@@ -28,6 +28,15 @@ final class Units
         $unit ??= self::weightUnit();
         $value = $unit === 'lbs' ? $kg * self::LBS_PER_KG : $kg;
 
-        return number_format($value, 0, ',', '.').' '.$unit;
+        return self::number($value).' '.$unit;
+    }
+
+    /** Locale-aware number: 1,020.5 (en) / 1.020,5 (id); trailing decimal zeros dropped. */
+    public static function number(float|int $value, int $decimals = 0): string
+    {
+        [$point, $thousands] = app()->getLocale() === 'id' ? [',', '.'] : ['.', ','];
+        $text = number_format($value, $decimals, $point, $thousands);
+
+        return $decimals > 0 ? rtrim(rtrim($text, '0'), $point) : $text;
     }
 }

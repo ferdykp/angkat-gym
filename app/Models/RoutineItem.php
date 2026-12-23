@@ -32,6 +32,6 @@ class RoutineItem extends Model
     /** "3 × 12" or "3 × 30 dtk" */
     public function summary(): string
     {
-        return $this->target_sets.' × '.($this->target_seconds ? $this->target_seconds.' '.__('dtk') : ($this->target_reps ?? '—'));
+        return $this->target_sets.' × '.($this->target_seconds ? $this->target_seconds.' '.__('s') : ($this->target_reps ?? '—'));
     }
 }

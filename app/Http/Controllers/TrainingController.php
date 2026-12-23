@@ -27,6 +27,8 @@ class TrainingController extends Controller
             'plan' => $plan,
             'next' => $next,
             'week' => $stats->week($user),
+            'weekly' => $stats->weekly($user),
+            'records' => $stats->recentRecords($user)->count(),
             'open' => Workout::whereIn('status', [WorkoutStatus::Active, WorkoutStatus::Paused])->latest('updated_at')->first(),
         ]);
     }

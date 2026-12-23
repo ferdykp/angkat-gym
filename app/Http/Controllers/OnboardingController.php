@@ -25,7 +25,7 @@ class OnboardingController extends Controller
     public function store(ProfileRequest $request, PlanGenerator $plans): JsonResponse
     {
         $user = $request->user();
-        abort_if((bool) $user->profile, 409, __('Profil sudah ada.'));
+        abort_if((bool) $user->profile, 409, __('Profile already exists.'));
 
         DB::transaction(function () use ($request, $user, $plans) {
             $profile = $user->profile()->create($request->profileAttributes() + ['locale' => app()->getLocale()]);

@@ -30,7 +30,7 @@ class CsvImporter
         $handle = fopen($path, 'r');
         $first = fgets($handle);
         if ($first === false) {
-            throw new RuntimeException(__('File kosong.'));
+            throw new RuntimeException(__('The file is empty.'));
         }
         $first = preg_replace('/^\xEF\xBB\xBF/', '', $first);
         $delimiter = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
@@ -39,7 +39,7 @@ class CsvImporter
         $format = match (true) {
             in_array('exercise_title', $header) && in_array('start_time', $header) => 'hevy',
             in_array('exercise name', $header) && in_array('date', $header) => 'strong',
-            default => throw new RuntimeException(__('Format CSV tidak dikenali. Gunakan export dari Hevy, Strong, atau Angkat.')),
+            default => throw new RuntimeException(__('CSV format not recognised. Use an export from Hevy, Strong or Angkat.')),
         };
 
         $workouts = [];
@@ -101,7 +101,7 @@ class CsvImporter
 
                 $workout = new Workout([
                     'client_uuid' => $uuid,
-                    'name' => Str::limit($w['title'] ?: __('Latihan'), 77),
+                    'name' => Str::limit($w['title'] ?: __('Training'), 77),
                     'status' => WorkoutStatus::Finished,
                     'started_at' => $w['started_at'],
                     'finished_at' => $w['finished_at'],

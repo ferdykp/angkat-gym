@@ -28,6 +28,6 @@ class ExerciseRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['primary_muscles' => __('otot utama'), 'tracking_type' => __('jenis pencatatan'), 'photo' => __('foto')];
+        return ['primary_muscles' => __('primary muscles'), 'tracking_type' => __('tracking type'), 'photo' => __('photo')];
     }
 }

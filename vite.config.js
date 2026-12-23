@@ -9,7 +9,10 @@ export default defineConfig({
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
-            fonts: [google('Outfit', { weights: [400, 500, 600, 700] })],
+            fonts: [
+                google('Archivo', { weights: [400, 500, 600, 700] }),
+                google('Big Shoulders Display', { weights: [700, 800, 900] }),
+            ],
         }),
         tailwindcss(),
         // SW is built into public/build and served at /sw.js by a Laravel route so its scope is "/".

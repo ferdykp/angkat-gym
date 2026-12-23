@@ -173,7 +173,7 @@ it('renders the session shell, state and summary', function () {
 
     $this->get('/session?id='.$uuid)->assertOk();
     $this->getJson("/api/workouts/{$uuid}")->assertOk()->assertJsonPath('status', 'finished');
-    $this->get("/workouts/{$uuid}?done=1")->assertOk()->assertSee('Kerja bagus!');
+    $this->get("/workouts/{$uuid}?done=1")->assertOk()->assertSee('Great work!');
     $this->post('/profile/guide-seen')->assertNoContent();
     expect($this->user->profile->fresh()->has_seen_workout_guide)->toBeTrue();
 });
@@ -214,7 +214,7 @@ it('compares the summary with the previous session of the same routine', functio
         $this->putJson('/workouts/'.($uuid = (string) Str::uuid()).'/sync', $body);
     }
 
-    $this->get("/workouts/{$uuid}")->assertOk()->assertSee('Dibanding sesi sebelumnya')->assertSee('+20%');
+    $this->get("/workouts/{$uuid}")->assertOk()->assertSee('Compared with the previous session')->assertSee('+20%');
 });
 
 it('deletes workouts without DISTINCT + ORDER BY queries (rejected by MySQL)', function () {

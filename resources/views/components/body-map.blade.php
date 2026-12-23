@@ -12,7 +12,7 @@
         <style>
             @foreach ($values as $slug => $v)
                 @if ($v > 0)
-                    #{{ $uid }} #muscle-{{ $slug }} { fill: color-mix(in srgb, var(--color-primary) {{ (int) round(30 + 70 * min(1, $v)) }}%, var(--map-muscle)); }
+                    #{{ $uid }} #muscle-{{ $slug }} { fill: color-mix(in srgb, var(--map-on) {{ (int) round(30 + 70 * min(1, $v)) }}%, var(--map-muscle)); }
                 @endif
             @endforeach
         </style>

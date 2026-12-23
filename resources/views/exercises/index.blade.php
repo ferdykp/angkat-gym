@@ -1,9 +1,9 @@
-@extends('layouts.app', ['title' => __('Gerakan')])
+@extends('layouts.app', ['title' => __('Library')])
 
 @section('content')
     <div x-data="exerciseBrowser({ mode: 'browse' })">
-        <x-page-header :title="__('Gerakan')">
-            <a href="{{ route('exercises.create') }}" class="icon-btn text-primary-ink" aria-label="{{ __('Buat gerakan custom') }}"><x-icon name="plus" /></a>
+        <x-page-header :kicker="__('Library of 897+ exercises')" :title="__('Library')" :avatar="true">
+            <a href="{{ route('exercises.create') }}" class="icon-btn bg-card" aria-label="{{ __('Create custom exercise') }}"><x-icon name="plus" class="size-5" :stroke="2.2" /></a>
         </x-page-header>
 
         @include('exercises._toolbar')

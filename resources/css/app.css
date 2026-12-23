@@ -6,70 +6,73 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tokens: docs/DESIGN.md. Colors are functional only (action, done, record, danger). */
+/* "Iron & Ember" — docs/DESIGN.md. Iron graphite, chalk paper, one ember-orange accent, scoreboard numerals. */
 @theme {
-    --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Big Shoulders Display', 'Archivo', ui-sans-serif, system-ui, sans-serif;
+    /* Fluid display sizes: full size from ~430px, shrink on 320px screens so nothing is clipped. */
+    --text-mega: clamp(4.25rem, 25vw, 7.5rem);
+    --text-mega--line-height: 0.9;
+    --text-stepper: clamp(2.5rem, 15vw, 4.75rem);
+    --text-stepper--line-height: 0.92;
+    --text-d1: clamp(2.5rem, 13vw, 4rem);
+    --text-d1--line-height: 0.92;
+    --text-d2: clamp(2.125rem, 10.5vw, 2.75rem);
+    --text-d2--line-height: 0.95;
     --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @theme inline {
-    --color-primary: var(--app-primary);
-    --color-primary-ink: var(--app-primary-ink);
-    --color-primary-soft: var(--app-primary-soft);
-    --color-done: var(--app-done);
-    --color-done-ink: var(--app-done-ink);
-    --color-done-soft: var(--app-done-soft);
-    --color-warn: var(--app-warn);
-    --color-danger: var(--app-danger);
-    --color-surface: var(--app-surface);
+    --color-surface: var(--app-bg);
     --color-card: var(--app-card);
     --color-field: var(--app-field);
+    --color-line: var(--app-line);
     --color-ink: var(--app-ink);
     --color-muted: var(--app-muted);
-    --color-line: var(--app-line);
+    --color-ember: var(--app-ember);
+    --color-on-ember: var(--app-on-ember);
+    --color-accent: var(--app-accent);
+    --color-gold: var(--app-gold);
+    --color-danger: var(--app-danger);
+    --color-night: #0E0E0F;
+    --color-night-card: #19191C;
 }
 
 :root {
-    --app-primary: #3B4BD8;
-    --app-primary-ink: #3B4BD8;
-    --app-primary-soft: #ECEEFC;
-    --app-done: #38853B; /* brand #3E8E41, darkened so white text passes 4.5:1 */
-    --app-done-ink: #2F7A33;
-    --app-done-soft: #E8F3E8;
-    --app-warn: #A15C00;
-    --app-danger: #D93B3B;
-    --app-surface: #F2F2F7;
+    --app-bg: #F4F1EC;
     --app-card: #FFFFFF;
-    --app-field: #E9EAEF;
-    --app-ink: #14161C;
-    --app-muted: #62666F;
-    --app-line: #E3E4EA;
-    /* Body map */
-    --map-skin: #E6E7EC;
-    --map-muscle: #CDD0D9;
-    --map-detail: #D9DBE2;
+    --app-field: #E9E6E0;
+    --app-line: #E0DCD4;
+    --app-ink: #0E0E0F;
+    --app-muted: #66635D;
+    --app-ember: #FF5A1F;
+    --app-on-ember: #0E0E0F;
+    --app-accent: #C43D0A; /* ember as readable text on paper */
+    --app-gold: #8A6100; /* records */
+    --app-danger: #D12E2E;
+    --map-skin: #E6E2DB;
+    --map-muscle: #CDC8BF;
+    --map-detail: #D9D5CD;
     --map-gap: var(--app-card);
+    --map-on: #FF5A1F;
     color-scheme: light;
 }
 
 .dark {
-    --app-primary: #4C5BE3;
-    --app-primary-ink: #8B96F5;
-    --app-primary-soft: rgb(76 91 227 / 0.18);
-    --app-done-ink: #5DB861;
-    --app-done-soft: rgb(62 142 65 / 0.2);
-    --app-warn: #E0A030;
-    --app-danger: #EF5B5B;
-    --app-surface: #0E0F12;
-    --app-card: #18191D;
-    --app-field: #232429;
-    --app-ink: #F2F3F5;
-    --app-muted: #8E929C;
-    --app-line: #2A2C32;
-    --map-skin: #222328;
-    --map-muscle: #3A3C44;
-    --map-detail: #2C2E34;
+    --app-bg: #0E0E0F;
+    --app-card: #161618;
+    --app-field: #202023;
+    --app-line: #2B2B2F;
+    --app-ink: #F5F2EC;
+    --app-muted: #8F8C87;
+    --app-accent: #FF5A1F;
+    --app-gold: #F2B705;
+    --app-danger: #FF6B6B;
+    --map-skin: #202023;
+    --map-muscle: #36363B;
+    --map-detail: #29292D;
+    --map-on: #FF5A1F;
     color-scheme: dark;
 }
 
@@ -83,42 +86,72 @@ html {
 }
 
 :focus-visible {
-    outline: 2px solid var(--app-primary);
+    outline: 2px solid var(--app-accent);
     outline-offset: 2px;
 }
 
-/* ---------- Page transitions (View Transitions API; ignored by older browsers) ---------- */
+/* ---------- Type ---------- */
+/* Stadium display (Big Shoulders): tall, condensed, uppercase. Titles, hero numbers, CTAs. */
+@utility display {
+    font-family: var(--font-display);
+    font-style: normal;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.005em;
+    line-height: 0.9;
+    /* Long single words (e.g. PUSH/PULL/LEGS) wrap instead of overflowing the card. */
+    overflow-wrap: break-word;
+}
+
+/* Condensed numerals for tables and stats. */
+@utility num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+}
+
+/* Small uppercase label in the text face: stays legible at 11–13px. */
+@utility kicker {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--app-muted);
+}
+
+/* ---------- Page transitions & loading ---------- */
 @view-transition {
     navigation: auto;
 }
 
 ::view-transition-old(root) {
-    animation: 120ms ease-in both vt-fade-out;
+    animation: 120ms ease-in both vt-out;
 }
 
 ::view-transition-new(root) {
-    animation: 180ms var(--ease-out) both vt-fade-in;
+    animation: 220ms var(--ease-out) both vt-in;
 }
 
 .vt-nav {
     view-transition-name: tab-bar;
 }
 
-@keyframes vt-fade-out {
+@keyframes vt-out {
     to { opacity: 0; }
 }
 
-@keyframes vt-fade-in {
-    from { opacity: 0; }
+@keyframes vt-in {
+    from { opacity: 0; transform: translateY(6px); }
 }
 
-/* Top loading bar while the next page is requested (toggled in resources/js/lib/nav.js). */
 .nav-bar {
     position: fixed;
     inset: 0 0 auto;
     z-index: 80;
-    height: 2px;
-    background: var(--app-primary);
+    height: 3px;
+    background: var(--app-ember);
     transform-origin: left;
     transform: scaleX(0);
     opacity: 0;
@@ -136,67 +169,77 @@ html {
     100% { transform: scaleX(0.92); }
 }
 
-/* Small, purposeful motion: a record trophy wiggles, the logo lifts while a plan is built, a live dot breathes. */
-@keyframes trophy {
-    0% { transform: scale(0.4) rotate(-20deg); }
-    55% { transform: scale(1.2) rotate(10deg); }
-    80% { transform: scale(0.95) rotate(-4deg); }
+/* Content enters with a short stagger so each page lands as one motion. */
+@keyframes rise {
+    from { opacity: 0; transform: translateY(12px); }
 }
 
-@keyframes lift {
-    0%, 100% { transform: translateY(0); }
-    45%, 60% { transform: translateY(-9px); }
+.rise > * {
+    /* backwards, not both: a lingering transform would trap position:fixed children. */
+    animation: rise 480ms var(--ease-out) backwards;
 }
 
-.logo-lift .logo-bar {
-    animation: lift 1.4s var(--ease-out) infinite;
+.rise > :nth-child(2) { animation-delay: 50ms; }
+.rise > :nth-child(3) { animation-delay: 100ms; }
+.rise > :nth-child(4) { animation-delay: 150ms; }
+.rise > :nth-child(n + 5) { animation-delay: 200ms; }
+
+/* ---------- Layout ---------- */
+/* Page column: phone 480 → tablet 768 → desktop (beside the 16rem sidebar) 1152. */
+@utility page {
+    @apply mx-auto w-full max-w-[480px] px-5 md:max-w-3xl md:px-8 lg:max-w-6xl lg:px-10;
 }
 
-@keyframes breathe {
-    50% { opacity: 0.35; }
+/* Fixed bar (CTA/footer) aligned to the page column, clear of the desktop sidebar. */
+@utility page-bar {
+    @apply fixed inset-x-0 z-30 mx-auto max-w-[480px] px-5 md:max-w-3xl md:px-8 lg:left-64 lg:max-w-6xl lg:px-10;
 }
 
-.live-dot {
-    animation: breathe 1.6s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(root), ::view-transition-new(root), .pop, .logo-lift .logo-bar, .live-dot, [class*='animate-'] {
-        animation: none !important;
-    }
+/* Focus screens (onboarding, session): a comfortable reading width on every screen. */
+@utility focus-col {
+    @apply mx-auto w-full max-w-[480px] md:max-w-2xl;
 }
 
 /* ---------- Components ---------- */
 @utility card {
-    @apply rounded-2xl bg-card;
+    @apply rounded-[26px] bg-card inset-ring inset-ring-black/[0.04] dark:inset-ring-white/[0.07];
 }
 
-/* Grouped list: rows separated by hairlines, inset like iOS settings. */
+/* Hero: the ember block that carries the one thing to do now. */
+@utility card-ember {
+    @apply relative overflow-hidden rounded-[30px] bg-ember text-on-ember;
+}
+
+/* Always-dark block, used on light pages too (tab bar, hero stats). */
+@utility card-night {
+    @apply relative overflow-hidden rounded-[30px] bg-night text-[#F5F2EC] inset-ring inset-ring-white/[0.08] dark:bg-night-card;
+}
+
 @utility list-group {
-    @apply overflow-hidden rounded-2xl bg-card;
+    @apply overflow-hidden rounded-[22px] bg-card inset-ring inset-ring-black/[0.04] dark:inset-ring-white/[0.07];
     & > * + * {
         border-top: 1px solid var(--app-line);
     }
 }
 
 @utility list-row {
-    @apply flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-field;
+    @apply flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-field;
 }
 
 @utility section-title {
-    @apply mb-2 px-1 text-[13px] font-medium text-muted;
+    @apply kicker mb-3 flex items-center gap-1.5 px-1;
 }
 
 @utility btn {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+    @apply inline-flex h-14 items-center justify-center gap-2 rounded-full px-7 font-display text-[21px] font-extrabold tracking-[0.04em] uppercase transition duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35;
 }
 
-@utility btn-primary {
-    @apply btn bg-primary text-white active:brightness-95;
+@utility btn-ember {
+    @apply btn bg-ember text-on-ember;
 }
 
-@utility btn-secondary {
-    @apply btn bg-card text-ink ring-1 ring-line ring-inset;
+@utility btn-ink {
+    @apply btn bg-ink text-surface;
 }
 
 @utility btn-ghost {
@@ -208,56 +251,55 @@ html {
 }
 
 @utility btn-sm {
-    @apply h-9 rounded-[10px] px-3.5 text-sm;
+    @apply h-10 px-4 text-[17px];
 }
 
 @utility icon-btn {
-    @apply inline-flex size-11 items-center justify-center rounded-full text-ink transition duration-150 active:bg-field;
+    @apply inline-flex size-11 items-center justify-center rounded-full text-ink transition duration-150 active:scale-90 active:bg-field;
 }
 
 @utility input {
-    @apply h-12 w-full rounded-xl border-0 bg-field px-4 text-base text-ink ring-1 ring-transparent outline-none transition ring-inset placeholder:text-muted focus:bg-card focus:ring-2 focus:ring-primary;
+    @apply h-14 w-full rounded-2xl border-0 bg-field px-5 text-base text-ink ring-1 ring-transparent outline-none transition ring-inset placeholder:text-muted focus:ring-2 focus:ring-ink;
 }
 
 @utility label {
-    @apply mb-1.5 block text-[13px] font-medium text-muted;
+    @apply kicker mb-2 block text-xs;
 }
 
 @utility chip {
-    @apply inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-field px-3 text-sm font-medium text-ink transition duration-150 active:scale-[0.97];
+    @apply inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-field px-4 text-[15px] font-medium text-ink transition duration-150 active:scale-95;
 }
 
-@utility chip-active {
-    @apply bg-primary text-white;
+@utility chip-on {
+    @apply bg-ink text-surface;
 }
 
-/* Segmented control: wrap radios/buttons; the active item gets .seg-active. */
 @utility segmented {
-    @apply grid auto-cols-fr grid-flow-col gap-0.5 rounded-xl bg-field p-0.5 text-sm font-medium;
+    @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-field p-1 text-sm font-semibold;
 }
 
 @utility seg {
-    @apply flex h-9 items-center justify-center rounded-[10px] px-3 text-muted transition-colors;
+    @apply flex h-10 items-center justify-center rounded-full px-3 text-muted transition-colors;
 }
 
-@utility seg-active {
-    @apply bg-card text-ink ring-1 ring-line;
+@utility seg-on {
+    @apply bg-ink text-surface;
 }
 
 @utility choice {
-    @apply flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-4 text-left ring-1 ring-line transition-colors ring-inset active:bg-field;
+    @apply flex w-full items-center gap-4 rounded-[22px] bg-card p-4 text-left ring-2 ring-transparent inset-ring inset-ring-black/[0.05] transition duration-200 active:scale-[0.99] dark:inset-ring-white/[0.07];
 }
 
-@utility choice-active {
-    @apply bg-primary-soft ring-2 ring-primary;
+@utility choice-on {
+    @apply ring-ember dark:bg-field;
 }
 
 @utility num-input {
-    @apply h-10 w-full rounded-[10px] bg-field text-center text-base font-semibold text-ink tabular-nums ring-1 ring-transparent outline-none transition ring-inset placeholder:font-normal placeholder:text-muted focus:bg-card focus:ring-2 focus:ring-primary;
+    @apply num h-11 w-full rounded-xl bg-field text-center text-xl text-ink ring-1 ring-transparent outline-none transition ring-inset placeholder:text-muted/70 focus:ring-2 focus:ring-ink;
 }
 
 @utility stat {
-    @apply text-[22px] leading-tight font-semibold tabular-nums;
+    @apply num text-[34px] leading-none;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -268,7 +310,33 @@ html {
     scrollbar-width: none;
 }
 
+/* Plate ring: the logo's weight plate reused as a quiet background motif. */
+.plate {
+    position: absolute;
+    border-radius: 9999px;
+    border: 22px solid currentColor;
+    opacity: 0.12;
+    pointer-events: none;
+}
+
+.plate::after {
+    content: '';
+    position: absolute;
+    inset: 32%;
+    border-radius: 9999px;
+    border: 10px solid currentColor;
+}
+
 /* ---------- Body map ---------- */
+/* Body map on always-dark blocks (hero, timer) regardless of theme. */
+.map-night {
+    --map-gap: #0E0E0F;
+    --map-skin: #202023;
+    --map-muscle: #36363B;
+    --map-detail: #29292D;
+    --map-on: #FF5A1F;
+}
+
 .body-map .body-outline {
     fill: var(--map-skin);
 }
@@ -291,11 +359,52 @@ html {
     cursor: pointer;
 }
 
-/* Check-mark pop when a set is completed: feedback, not decoration. */
+/* ---------- Motion ---------- */
 @keyframes pop {
-    40% { transform: scale(1.12); }
+    40% { transform: scale(1.18); }
 }
 
 .pop {
-    animation: pop 220ms var(--ease-out);
+    animation: pop 280ms var(--ease-spring);
+}
+
+@keyframes trophy {
+    0% { transform: scale(0.4) rotate(-20deg); }
+    55% { transform: scale(1.2) rotate(10deg); }
+    80% { transform: scale(0.95) rotate(-4deg); }
+}
+
+/* Logo: the plate slides onto the bar and locks, like loading a barbell. */
+@keyframes plate-load {
+    0% { transform: translateX(-12px); opacity: 0; }
+    35%, 85% { transform: none; opacity: 1; }
+    100% { transform: none; opacity: 0; }
+}
+
+.logo-load .logo-plate {
+    animation: plate-load 1.6s var(--ease-spring) infinite;
+}
+
+@keyframes breathe {
+    50% { opacity: 0.35; }
+}
+
+.live-dot {
+    animation: breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+    0% { transform: scale(0.9); opacity: 0.6; }
+    100% { transform: scale(1.6); opacity: 0; }
+}
+
+.pulse-ring {
+    animation: pulse-ring 1.8s var(--ease-out) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root), ::view-transition-new(root), .rise > *, .pop,
+    .logo-load .logo-plate, .live-dot, .pulse-ring, [class*='animate-'] {
+        animation: none !important;
+    }
 }

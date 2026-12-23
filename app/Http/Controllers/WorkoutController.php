@@ -61,7 +61,7 @@ class WorkoutController extends Controller
 
         return $request->expectsJson()
             ? response()->noContent()
-            : redirect()->route('report')->with('toast', __('Sesi dihapus.'));
+            : redirect()->route('report')->with('toast', __('Session deleted.'));
     }
 
     /** Summary right after finishing, and the history detail page. */

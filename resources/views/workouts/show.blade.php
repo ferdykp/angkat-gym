@@ -6,95 +6,104 @@
 @endphp
 
 @section('content')
+    @php
+        $stats = [
+            ['clock', __('Minutes'), intdiv($workout->duration_seconds, 60), $previous ? intdiv($previous->duration_seconds, 60) : null, false],
+            ['dumbbell', __('Volume'), $workout->total_volume_kg, $previous?->total_volume_kg, true],
+            ['layers', __('Set'), $workout->total_sets, $previous?->total_sets, false],
+        ];
+        $prValue = fn ($pr) => match ($pr->type->value) {
+            'max_reps' => (int) $pr->value.' reps',
+            'set_volume' => Units::volume($pr->value),
+            default => Units::weight($pr->value),
+        };
+    @endphp
     <div x-data="{ confirmDelete: false }">
-        @if ($isNew)
-            <header class="mb-6 px-1 pt-4">
-                <span class="mb-4 flex size-16 items-center justify-center rounded-full bg-done-soft text-done-ink"><x-icon name="medal" class="size-8 animate-[trophy_800ms_var(--ease-out)]" :duo="true" /></span>
-                <p class="flex items-center gap-1.5 text-sm font-medium text-done-ink"><x-icon name="check" class="size-4" :stroke="2.4" /> {{ __('Workout ke-:n selesai.', ['n' => \App\Models\Workout::where('status', 'finished')->where('finished_at', '<=', $workout->finished_at)->count()]) }}</p>
-                <h1 class="mt-2 text-[28px] leading-[34px] font-semibold">{{ __('Kerja bagus!') }}</h1>
-                <p class="mt-1 text-muted">{{ $workout->name }}</p>
-            </header>
-        @else
-            <x-page-header :title="$workout->name" :subtitle="$workout->finished_at?->translatedFormat('l, j F Y · H:i')" :back="route('report')">
-                <button type="button" class="icon-btn text-danger" @click="confirmDelete = true" aria-label="{{ __('Hapus sesi') }}"><x-icon name="trash" class="size-5" /></button>
-            </x-page-header>
-        @endif
+        <div class="lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
+            <div class="lg:col-span-6">
+                @if ($isNew)
+                    <section data-bleed class="card-ember -mx-5 -mt-[max(1rem,env(safe-area-inset-top))] mb-5 rounded-t-none rounded-b-[40px] md:mx-0 md:mt-0 md:rounded-[36px] px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-8">
+                        <span class="plate -top-16 -right-16 size-64 text-on-ember" aria-hidden="true"></span>
+                        <span class="relative flex size-16 items-center justify-center rounded-full bg-night text-ember"><x-icon name="medal" class="size-8 animate-[trophy_800ms_var(--ease-out)]" :duo="true" /></span>
+                        <p class="kicker relative mt-6 text-on-ember/60">{{ __('Workout #:n complete.', ['n' => \App\Models\Workout::where('status', 'finished')->where('finished_at', '<=', $workout->finished_at)->count()]) }}</p>
+                        <h1 class="display relative mt-2 text-d1">{{ __('Great work!') }}</h1>
+                        <p class="relative mt-2 font-semibold">{{ $workout->name }}</p>
+                    </section>
+                @else
+                    <x-page-header :title="$workout->name" :kicker="$workout->finished_at?->translatedFormat('l, j F Y · H:i')" :back="route('report')">
+                        <button type="button" class="icon-btn bg-card text-danger" @click="confirmDelete = true" aria-label="{{ __('Delete session') }}"><x-icon name="trash" class="size-5" /></button>
+                    </x-page-header>
+                @endif
 
-        @php
-            $stats = [
-                ['clock', __('Durasi'), intdiv($workout->duration_seconds, 60), __('mnt'), $previous ? intdiv($previous->duration_seconds, 60) : null, false],
-                ['dumbbell', __('Volume'), $workout->total_volume_kg, null, $previous?->total_volume_kg, true],
-                ['layers', __('Set'), $workout->total_sets, null, $previous?->total_sets, false],
-            ];
-        @endphp
-        <dl class="card mb-2 grid grid-cols-3 divide-x divide-line py-4 text-center">
-            @foreach ($stats as [$icon, $label, $now, $suffix, $before, $percent])
-                <div>
-                    <dt class="flex items-center justify-center gap-1 text-[13px] text-muted"><x-icon :name="$icon" class="size-4" /> {{ $label }}</dt>
-                    <dd class="stat">{{ $label === __('Volume') ? Units::volume($now) : $now }}@if ($suffix) <span class="text-sm font-normal text-muted">{{ $suffix }}</span>@endif</dd>
-                    @if ($before !== null)
-                        @php($diff = $now - $before)
-                        <dd @class(['mt-0.5 text-xs font-medium tabular-nums', 'text-done-ink' => $diff > 0, 'text-danger' => $diff < 0 && $percent, 'text-muted' => $diff == 0 || ($diff < 0 && ! $percent)])>
-                            @if ($diff == 0) =
-                            @elseif ($percent && $before > 0) {{ $diff > 0 ? '+' : '−' }}{{ abs(round($diff / $before * 100)) }}%
-                            @else {{ $diff > 0 ? '+' : '−' }}{{ abs($diff) }} @endif
-                        </dd>
-                    @endif
-                </div>
-            @endforeach
-        </dl>
-        @if ($previous)
-            <p class="mb-6 px-1 text-[13px] text-muted">{{ __('Dibanding sesi sebelumnya (:date)', ['date' => $previous->finished_at->translatedFormat('j M')]) }}</p>
-        @else
-            <div class="mb-6"></div>
-        @endif
-
-        @if ($records->isNotEmpty())
-            <h2 class="section-title flex items-center gap-1.5"><x-icon name="trophy" class="size-4 text-warn" :duo="true" /> {{ trans_choice(':count rekor baru|:count rekor baru', $records->count()) }}</h2>
-            <ul class="list-group mb-6">
-                @foreach ($records as $pr)
-                    <li class="flex items-center gap-3 px-4 py-3">
-                        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-warn/15 text-warn"><x-icon name="trophy" class="size-5" :duo="true" /></span>
-                        <div class="min-w-0 flex-1"><p class="truncate font-medium">{{ $pr->exercise->name }}</p><p class="text-[13px] text-muted">{{ $pr->type->label() }}</p></div>
-                        <p class="shrink-0 font-semibold tabular-nums">
-                            @if ($pr->type->value === 'max_reps') {{ (int) $pr->value }} reps
-                            @elseif ($pr->type->value === 'set_volume') {{ Units::volume($pr->value) }}
-                            @else {{ Units::weight($pr->value) }} @endif
-                        </p>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-
-        <h2 class="section-title">{{ __('Gerakan') }}</h2>
-        <div class="space-y-3">
-            @foreach ($exercises as $sets)
-                @php($exercise = $sets->first()->exercise)
-                <a href="{{ route('exercises.show', $exercise) }}?tab=history" class="list-group block">
-                    <p class="flex items-center justify-between px-4 py-3 font-medium">{{ $exercise->name }}<x-icon name="chevron-right" class="size-4 text-muted" /></p>
-                    @foreach ($sets as $i => $set)
-                        <div class="flex justify-between px-4 py-2 text-sm tabular-nums">
-                            <span class="text-muted">{{ $set->set_type->value === 'normal' ? __('Set :n', ['n' => $i + 1]) : $set->set_type->label() }}</span>
-                            <span class="font-medium">
-                                @if ($exercise->tracking_type->value === 'duration') {{ $set->duration_seconds }} {{ __('dtk') }}
-                                @else {{ $set->weight_kg ? Units::weight($set->weight_kg).' × ' : '' }}{{ $set->reps }} @endif
-                            </span>
+                <dl class="mb-2 grid grid-cols-3 gap-2">
+                    @foreach ($stats as [$icon, $label, $now, $before, $percent])
+                        <div class="card p-4">
+                            <dt class="kicker flex items-center gap-1 text-[11px]"><x-icon :name="$icon" class="size-3.5" /> {{ $label }}</dt>
+                            <dd class="stat mt-2 text-[30px]">{{ $percent ? Units::number($now) : $now }}</dd>
+                            @if ($before !== null)
+                                @php $diff = $now - $before; @endphp
+                                <dd @class(['num mt-1 text-sm', 'text-accent' => $diff > 0, 'text-gold' => $diff < 0 && $percent, 'text-muted' => $diff == 0 || ($diff < 0 && ! $percent)])>
+                                    @if ($diff == 0) =
+                                    @elseif ($percent && $before > 0) {{ $diff > 0 ? '+' : '−' }}{{ abs(round($diff / $before * 100)) }}%
+                                    @else {{ $diff > 0 ? '+' : '−' }}{{ abs($diff) }} @endif
+                                </dd>
+                            @endif
                         </div>
                     @endforeach
-                </a>
-            @endforeach
+                </dl>
+                <p class="mb-7 px-1 text-[13px] text-muted">
+                    @if ($previous){{ __('Compared with the previous session (:date)', ['date' => $previous->finished_at->translatedFormat('j M')]) }} · @endif{{ __('Volume in :unit', ['unit' => Units::weightUnit()]) }}
+                </p>
+
+                @if ($records->isNotEmpty())
+                    <h2 class="section-title"><x-icon name="trophy" class="size-4 text-gold" :duo="true" /> {{ trans_choice(':count new record|:count new records', $records->count()) }}</h2>
+                    <div class="mb-7 grid grid-cols-2 gap-3">
+                        @foreach ($records as $pr)
+                            <div class="card-night p-4">
+                                <x-icon name="trophy" class="size-6 text-[#F2B705]" :duo="true" />
+                                <p class="stat mt-4 text-[26px] break-words text-[#F2B705]">{{ $prValue($pr) }}</p>
+                                <p class="kicker mt-1 text-[11px] text-white/50">{{ $pr->type->label() }}</p>
+                                <p class="mt-2 text-sm font-semibold break-words">{{ $pr->exercise->name }}</p>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+            <div class="lg:col-span-6">
+                <h2 class="section-title">{{ __('Exercises') }}</h2>
+                <div class="space-y-2">
+                    @foreach ($exercises as $sets)
+                        @php $exercise = $sets->first()->exercise; @endphp
+                        <a href="{{ route('exercises.show', $exercise) }}?tab=history" class="card block p-4">
+                            <p class="flex items-center gap-3 font-semibold">
+                                <span class="size-11 shrink-0 overflow-hidden rounded-xl bg-white">@if ($src = $exercise->thumbnailUrl())<img src="{{ $src }}" alt="" loading="lazy" class="size-full object-cover">@endif</span>
+                                <span class="block min-w-0 flex-1 break-words">{{ $exercise->name }}</span><x-icon name="chevron-right" class="size-4 text-muted" />
+                            </p>
+                            <div class="mt-3 flex flex-wrap gap-1.5">
+                                @foreach ($sets as $i => $set)
+                                    <span @class(['num rounded-full px-3 py-1 text-[15px]', 'bg-field' => $set->set_type->value === 'normal', 'bg-gold/15 text-gold' => $set->set_type->value !== 'normal'])
+                                          title="{{ $set->set_type->value === 'normal' ? __('Set :n', ['n' => $i + 1]) : $set->set_type->label() }}">
+                                        @if ($exercise->tracking_type->value === 'duration'){{ $set->duration_seconds }}s
+                                        @else{{ $set->weight_kg ? Units::weight($set->weight_kg).' × ' : '' }}{{ $set->reps }}@endif
+                                    </span>
+                                @endforeach
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+
+                @if ($isNew)
+                    <a href="{{ route('training') }}" class="btn-ember mt-7 w-full">{{ __('Done') }}</a>
+                @endif
+            </div>
         </div>
 
-        @if ($isNew)
-            <a href="{{ route('training') }}" class="btn-primary mt-6 w-full">{{ __('Selesai') }}</a>
-        @endif
-
-        <x-sheet show="confirmDelete" :title="__('Hapus sesi ini?')">
-            <p class="text-muted">{{ __('Sesi dihapus dari riwayat dan rekor dihitung ulang.') }}</p>
-            <form method="POST" action="{{ route('workouts.destroy', $workout->client_uuid) }}" class="mt-5 flex gap-2">
+        <x-sheet show="confirmDelete" :title="__('Delete this session?')">
+            <p class="text-muted">{{ __('The session is removed from history and records are recalculated.') }}</p>
+            <form method="POST" action="{{ route('workouts.destroy', $workout->client_uuid) }}" class="mt-6 flex gap-2">
                 @csrf @method('DELETE')
-                <button type="button" class="btn-ghost flex-1" @click="confirmDelete = false">{{ __('Batal') }}</button>
-                <button class="btn-danger flex-1">{{ __('Hapus') }}</button>
+                <button type="button" class="btn-ghost flex-1" @click="confirmDelete = false">{{ __('Cancel') }}</button>
+                <button class="btn-danger flex-1">{{ __('Delete') }}</button>
             </form>
         </x-sheet>
     </div>

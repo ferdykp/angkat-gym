@@ -1,14 +1,12 @@
-@props(['wordmark' => true, 'size' => 'size-8'])
-{{-- Angkat mark: an "A" whose crossbar is a loaded barbell. Same geometry as public/favicon.svg. --}}
-<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-2']) }}>
+@props(['wordmark' => true, 'size' => 'size-9'])
+{{-- Angkat mark: a lowercase "a" made of a weight plate and a bar, leaning forward. Same geometry as public/favicon.svg. --}}
+<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-2.5']) }}>
     <svg viewBox="0 0 48 48" class="{{ $size }} shrink-0" aria-hidden="true">
-        <rect width="48" height="48" rx="12" fill="var(--app-primary)"/>
-        <path d="M14.5 38.5 24 10.5l9.5 28" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <g fill="#fff" class="logo-bar">
-            <rect x="7" y="25" width="34" height="3.5" rx="1.75"/>
-            <rect x="4.5" y="19.5" width="4.5" height="14.5" rx="2.25"/><rect x="10" y="21.75" width="3.5" height="10" rx="1.75"/>
-            <rect x="39" y="19.5" width="4.5" height="14.5" rx="2.25"/><rect x="34.5" y="21.75" width="3.5" height="10" rx="1.75"/>
+        <rect width="48" height="48" rx="13" fill="#0E0E0F"/>
+        <g transform="skewX(-9) translate(5.5 -0.5)" fill="#FF5A1F">
+            <g class="logo-plate"><circle cx="20.5" cy="27" r="9.75" fill="none" stroke="#FF5A1F" stroke-width="7"/><circle cx="20.5" cy="27" r="2.2"/></g>
+            <rect x="30.25" y="12.5" width="7" height="25.25" rx="3.5"/>
         </g>
     </svg>
-    @if ($wordmark)<span class="text-lg font-semibold tracking-tight">Angkat</span>@else<span class="sr-only">Angkat</span>@endif
+    @if ($wordmark)<span class="display text-[26px] leading-none normal-case">angkat</span>@else<span class="sr-only">Angkat</span>@endif
 </span>

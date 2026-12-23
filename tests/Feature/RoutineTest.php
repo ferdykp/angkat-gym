@@ -77,7 +77,7 @@ it('renders list, builder and detail pages', function () {
 
     $this->actingAs($this->user);
     $this->get('/custom')->assertOk()->assertSee($routine->name);
-    $this->get('/routines/create')->assertOk()->assertSee('Latihan Baru 2');
+    $this->get('/routines/create')->assertOk()->assertSee('New Workout 2');
     $this->get("/routines/{$routine->id}/edit")->assertOk();
     $this->get("/routines/{$routine->id}")->assertOk()->assertSee($this->a->name);
 });

@@ -13,9 +13,12 @@ use Illuminate\View\View;
 
 class RoutineController extends Controller
 {
+    /** Program tab: the generated plan and the user's own routines side by side. */
     public function index(): View
     {
         return view('routines.index', [
+            'plan' => Routine::active()->where('source', RoutineSource::Plan)->orderBy('day_index')
+                ->with('items.exercise.muscles')->get(),
             'routines' => Routine::active()->where('source', RoutineSource::Custom)
                 ->with('items.exercise.muscles')->latest('updated_at')->get(),
         ]);
@@ -25,7 +28,7 @@ class RoutineController extends Controller
     {
         $n = $request->user()->routines()->where('source', RoutineSource::Custom)->count() + 1;
 
-        return view('routines.builder', ['routine' => new Routine(['name' => __('Latihan Baru :n', ['n' => $n])]), 'items' => []]);
+        return view('routines.builder', ['routine' => new Routine(['name' => __('New Workout :n', ['n' => $n])]), 'items' => []]);
     }
 
     public function store(RoutineRequest $request): JsonResponse
@@ -41,7 +44,7 @@ class RoutineController extends Controller
             return $routine;
         });
 
-        session()->flash('toast', __('Workout disimpan.'));
+        session()->flash('toast', __('Workout saved.'));
 
         return response()->json(['id' => $routine->id, 'redirect' => route('routines.show', $routine)], 201);
     }
@@ -80,7 +83,7 @@ class RoutineController extends Controller
             $this->syncItems($routine, $request->validated('items'));
         });
 
-        session()->flash('toast', __('Perubahan disimpan.'));
+        session()->flash('toast', __('Changes saved.'));
 
         return response()->json(['id' => $routine->id, 'redirect' => route('routines.show', $routine)]);
     }
@@ -89,7 +92,7 @@ class RoutineController extends Controller
     {
         $copy = DB::transaction(function () use ($routine) {
             $copy = $routine->replicate(['last_performed_at', 'day_index', 'archived_at']);
-            $copy->fill(['name' => __(':name (salinan)', ['name' => $routine->name]), 'source' => RoutineSource::Custom])->save();
+            $copy->fill(['name' => __(':name (copy)', ['name' => $routine->name]), 'source' => RoutineSource::Custom])->save();
             foreach ($routine->items as $item) {
                 $copy->items()->create($item->replicate(['routine_id'])->toArray());
             }
@@ -97,7 +100,7 @@ class RoutineController extends Controller
             return $copy;
         });
 
-        return redirect()->route('custom')->with('toast', __('Workout diduplikat: :name', ['name' => $copy->name]));
+        return redirect()->route('custom')->with('toast', __('Workout duplicated: :name', ['name' => $copy->name]));
     }
 
     public function destroy(Routine $routine): RedirectResponse
@@ -105,7 +108,7 @@ class RoutineController extends Controller
         $plan = $routine->source === RoutineSource::Plan;
         $routine->delete();
 
-        return redirect()->route($plan ? 'training' : 'custom')->with('toast', __('Workout dihapus.'));
+        return redirect()->route($plan ? 'training' : 'custom')->with('toast', __('Workout deleted.'));
     }
 
     private function syncItems(Routine $routine, array $items): void

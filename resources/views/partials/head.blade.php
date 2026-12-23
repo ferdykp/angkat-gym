@@ -8,39 +8,39 @@
         'restDefault' => $profile->default_rest_seconds ?? 90,
         'locale' => app()->getLocale(),
         'i18n' => [
-            'replaceSession' => __('Ada sesi yang belum selesai. Buang sesi itu dan mulai yang baru? (Batal = lanjutkan sesi lama)'),
-            'freeWorkout' => __('Latihan bebas'),
-            'addExerciseFirst' => __('Tambahkan minimal satu gerakan.'),
-            'allDone' => __('Semua set selesai! Ketuk SELESAI untuk menyimpan.'),
-            'removeExercise' => __('Hapus gerakan ini dari sesi?'),
-            'renameWorkout' => __('Nama workout'),
-            'editTimer' => __('Koreksi durasi (menit)'),
-            'restartConfirm' => __('Ulangi sesi? Semua centang dan timer direset.'),
-            'quitConfirm' => __('Buang sesi ini? Set yang sudah dicatat tidak disimpan.'),
-            'noSetsDone' => __('Belum ada set yang dicentang.'),
-            'bmiUnder' => __('Berat kurang'),
+            'replaceSession' => __('You have an unfinished session. Discard it and start a new one? (Cancel = resume the old one)'),
+            'freeWorkout' => __('Free workout'),
+            'addExerciseFirst' => __('Add at least one exercise.'),
+            'allDone' => __('All sets done! Tap FINISH to save.'),
+            'removeExercise' => __('Remove this exercise from the session?'),
+            'renameWorkout' => __('Workout name'),
+            'editTimer' => __('Correct duration (minutes)'),
+            'restartConfirm' => __('Restart session? All checks and the timer are reset.'),
+            'quitConfirm' => __('Discard this session? Logged sets will not be saved.'),
+            'noSetsDone' => __('No sets checked yet.'),
+            'bmiUnder' => __('Underweight'),
             'bmiNormal' => __('Normal'),
-            'bmiOver' => __('Berat berlebih'),
-            'bmiObese' => __('Obesitas'),
-            'recent' => __('Terakhir dipakai'),
-            'newRecord' => __('Rekor baru'),
-            'restOver' => __('Istirahat selesai'),
+            'bmiOver' => __('Overweight'),
+            'bmiObese' => __('Obese'),
+            'recent' => __('Recently used'),
+            'newRecord' => __('New record'),
+            'restOver' => __('Rest is over'),
             'set' => __('Set'),
-            'syncFailed' => __('Workout gagal disinkronkan dan tetap disimpan di perangkat ini.'),
+            'syncFailed' => __('This workout couldn\'t be synced and is kept on this device.'),
         ],
     ];
 @endphp
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0E0F12" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0E0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4F1EC" media="(prefers-color-scheme: light)">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/icons/icon-192.png" sizes="192x192">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-192.png?v=3" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
 <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name') }}</title>
 <script>
     (() => {
@@ -53,9 +53,15 @@
         ['ready', 'finished', 'updateCallbackDone'].forEach((k) => e.viewTransition?.[k]?.catch(() => {}))));
     window.Angkat = {{ \Illuminate\Support\Js::from($client) }};
 </script>
-{{-- Prefetch same-origin pages on hover/touch so tab switches feel instant (Chromium; ignored elsewhere). --}}
-<script type="speculationrules">
-    {"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/me/export*", "/sw.js", "/logout"]}}]}, "eagerness": "moderate"}]}
+{{-- Prefetch same-origin pages on hover/touch so tab switches feel instant. Only over HTTPS:
+     Safari rejects every prefetch on plain http (local dev) and logs an error per link. --}}
+<script>
+    if (location.protocol === 'https:' && HTMLScriptElement.supports?.('speculationrules')) {
+        const rules = document.createElement('script');
+        rules.type = 'speculationrules';
+        rules.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/me/export*', '/sw.js', '/logout'] } }] }, eagerness: 'moderate' }] });
+        document.head.append(rules);
+    }
 </script>
 @fonts
 @vite(['resources/css/app.css', 'resources/js/app.js'])

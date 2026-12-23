@@ -184,7 +184,7 @@ export default () => ({
     paintMap(el) {
         const full = this.a.focus_areas.includes('full');
         el.querySelectorAll('[data-group]').forEach((p) => {
-            p.style.fill = full || this.a.focus_areas.includes(p.dataset.group) ? 'var(--color-primary)' : '';
+            p.style.fill = full || this.a.focus_areas.includes(p.dataset.group) ? 'var(--map-on)' : '';
         });
     },
     clickMap(e) {

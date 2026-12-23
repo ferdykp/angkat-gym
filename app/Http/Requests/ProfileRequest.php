@@ -19,8 +19,8 @@ class ProfileRequest extends FormRequest
     public static function focusOptions(): array
     {
         return [
-            'full' => __('Seluruh tubuh'), 'chest' => __('Dada'), 'back' => __('Punggung'), 'shoulders' => __('Bahu'),
-            'arms' => __('Lengan'), 'core' => __('Perut'), 'legs' => __('Kaki'), 'glutes' => __('Bokong'),
+            'full' => __('Full body'), 'chest' => __('Chest'), 'back' => __('Back'), 'shoulders' => __('Shoulders'),
+            'arms' => __('Arms'), 'core' => __('Core'), 'legs' => __('Legs'), 'glutes' => __('Glutes'),
         ];
     }
 

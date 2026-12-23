@@ -47,7 +47,7 @@ class WorkoutSession
             $workout = $user->workouts()->create([
                 'client_uuid' => $uuid,
                 'routine_id' => $routine?->id,
-                'name' => $routine?->name ?? __('Latihan bebas'),
+                'name' => $routine?->name ?? __('Free workout'),
                 'status' => WorkoutStatus::Active,
                 'started_at' => now(),
                 'meta' => [

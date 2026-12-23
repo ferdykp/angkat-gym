@@ -55,17 +55,17 @@ class MeController extends Controller
         if ($request->boolean('regenerate')) {
             $plans->generate($profile);
 
-            return redirect()->route('onboarding.result')->with('toast', __('Plan baru dibuat.'));
+            return redirect()->route('onboarding.result')->with('toast', __('New plan created.'));
         }
 
-        return redirect()->route('me')->with('toast', __('Profil disimpan.'));
+        return redirect()->route('me')->with('toast', __('Profile saved.'));
     }
 
     public function regeneratePlan(Request $request, PlanGenerator $plans): RedirectResponse
     {
         $plans->generate($request->user()->profile);
 
-        return redirect()->route('onboarding.result')->with('toast', __('Plan baru dibuat. Plan lama diarsipkan.'));
+        return redirect()->route('onboarding.result')->with('toast', __('New plan created. The old plan was archived.'));
     }
 
     public function updateSettings(Request $request): RedirectResponse
@@ -85,15 +85,15 @@ class MeController extends Controller
             app()->setLocale($data['locale']);
         }
 
-        return back()->with('toast', __('Pengaturan disimpan.'));
+        return back()->with('toast', __('Settings saved.'));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
         $request->validateWithBag('deleteAccount', [
-            'confirmation' => ['required', Rule::in([__('HAPUS')])],
+            'confirmation' => ['required', Rule::in([__('DELETE')])],
             'password' => ['required', 'current_password'],
-        ], ['confirmation.in' => __('Ketik :word untuk konfirmasi.', ['word' => __('HAPUS')])]);
+        ], ['confirmation.in' => __('Type :word to confirm.', ['word' => __('DELETE')])]);
 
         $user = $request->user();
         $photos = $user->customExercises()->whereNotNull('photo_path')->pluck('photo_path')->all();
@@ -106,6 +106,6 @@ class MeController extends Controller
         DB::transaction(fn () => $user->delete()); // FKs cascade to every user-owned table
         Images::deletePhotos($photos);
 
-        return redirect()->route('login')->with('status', __('Akun dan semua data sudah dihapus.'));
+        return redirect()->route('login')->with('status', __('Your account and all data were deleted.'));
     }
 }

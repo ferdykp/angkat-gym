@@ -20,13 +20,17 @@ Baca keduanya sebelum mengerjakan fitur baru.
 
 ## Konvensi
 
-- Teks UI dalam Bahasa Indonesia (siapkan `lang/id` dan `lang/en`). Kode, nama
-  tabel, kolom, dan komentar dalam bahasa Inggris.
-- Mobile-first: lebar target 375–430 px, bottom nav 5 tab
-  (Training, Custom, Exercises, Report, Me). Di desktop tampil sebagai kolom
-  tengah maks 480 px.
-- Warna utama biru `#3B4BD8`, set selesai hijau `#3E8E41` (di UI `#38853B` agar teks putih lolos kontras 4,5:1), latar `#F2F2F7`,
-  kartu putih rounded-2xl. Font: Outfit (Google Fonts).
+- Teks UI dalam **bahasa Inggris** (bahasa sumber: `__('English text')`, default locale `en`).
+  Bahasa Indonesia opsional lewat `lang/id.json` (+ `lang/id/*.php`), dipilih di Profil.
+  Kode, nama tabel, kolom, dan komentar dalam bahasa Inggris. Format angka ikut locale
+  (`App\Support\Units::number`).
+- Mobile-first tapi responsif penuh (uji 320–1440 px). HP & tablet: tab bar kapsul
+  mengambang — Beranda (training), Program (custom), tombol **Mulai** di tengah, Library
+  (exercises), Stats (report); Profile (me) lewat avatar. Desktop ≥1024 px: sidebar kiri
+  + konten multi-kolom. Lebar kolom lewat utility `page`, `page-bar`, `focus-col`.
+- Desain "Iron & Ember" (detail: `docs/DESIGN.md`): latar grafit/kertas, aksen bara
+  `#FF5A1F` (teks di atasnya hitam), rekor emas, judul & angka Big Shoulders Display,
+  teks Archivo (variable font, self-host via `laravel-vite-plugin/fonts`).
 - Controller tipis; logika domain di `app/Services` (PlanGenerator,
   PersonalRecordDetector, WorkoutStats). Validasi lewat Form Request.
 - Setiap query data user harus di-scope ke user yang login (Policy atau

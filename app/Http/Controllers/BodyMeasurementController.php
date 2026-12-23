@@ -24,6 +24,6 @@ class BodyMeasurementController extends Controller
             $user->profile->update(['weight_kg' => $kg]);
         }
 
-        return back()->with('toast', __('Berat badan dicatat.'));
+        return back()->with('toast', __('Body weight logged.'));
     }
 }

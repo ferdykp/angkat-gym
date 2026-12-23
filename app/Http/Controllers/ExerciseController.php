@@ -84,7 +84,7 @@ class ExerciseController extends Controller
         $exercise = $request->user()->customExercises()->create($this->attributes($request));
         $this->syncMuscles($exercise, $request);
 
-        return redirect()->route('exercises.show', $exercise)->with('toast', __('Gerakan dibuat.'));
+        return redirect()->route('exercises.show', $exercise)->with('toast', __('Exercise created.'));
     }
 
     public function edit(Exercise $exercise): View
@@ -106,7 +106,7 @@ class ExerciseController extends Controller
         $exercise->update($attributes);
         $this->syncMuscles($exercise, $request);
 
-        return redirect()->route('exercises.show', $exercise)->with('toast', __('Perubahan disimpan.'));
+        return redirect()->route('exercises.show', $exercise)->with('toast', __('Changes saved.'));
     }
 
     public function destroy(Exercise $exercise, WorkoutSession $session): RedirectResponse
@@ -121,7 +121,7 @@ class ExerciseController extends Controller
         $exercise->delete();
         $session->recalculate($workoutIds);
 
-        return redirect()->route('exercises')->with('toast', __('Gerakan dihapus.'));
+        return redirect()->route('exercises')->with('toast', __('Exercise deleted.'));
     }
 
     /** Up to 8 exercises from the user's latest workouts, most recent first. */
@@ -144,8 +144,8 @@ class ExerciseController extends Controller
         return [
             'muscle' => Muscle::orderBy('name_id')->get()->map(fn ($m) => ['value' => $m->slug, 'label' => $m->label()])->values(),
             'equipment' => collect(Equipment::options())->map(fn ($label, $value) => compact('value', 'label'))->values(),
-            'mechanic' => [['value' => 'compound', 'label' => __('Compound')], ['value' => 'isolation', 'label' => __('Isolasi')]],
-            'source' => [['value' => 'builtin', 'label' => __('Bawaan')], ['value' => 'custom', 'label' => __('Custom')]],
+            'mechanic' => [['value' => 'compound', 'label' => __('Compound')], ['value' => 'isolation', 'label' => __('Isolation')]],
+            'source' => [['value' => 'builtin', 'label' => __('Built-in')], ['value' => 'custom', 'label' => __('Custom')]],
         ];
     }
 

@@ -5,13 +5,15 @@
 </head>
 <body class="bg-surface font-sans text-ink antialiased">
     <div class="nav-bar" aria-hidden="true"></div>
-    <div class="mx-auto flex min-h-dvh max-w-[480px] flex-col">
+    @include('partials.sidebar')
+    <div class="flex min-h-dvh flex-col lg:pl-64">
         @include('partials.status-bar')
-        <main class="flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+        <main class="rise page flex-1 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] md:pt-8 lg:pt-10 lg:pb-16">
             @yield('content')
         </main>
-        @include('partials.bottom-nav')
     </div>
+    @include('partials.bottom-nav')
+    @include('partials.start-sheet')
     @include('partials.toast')
     @stack('overlays')
 </body>

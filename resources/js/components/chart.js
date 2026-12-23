@@ -13,13 +13,14 @@ export default (config) => ({
     instance: null,
     async init() {
         const Chart = await loadChart();
-        const primary = css('--app-primary') || '#3B4BD8';
+        const primary = css('--map-on') || '#FF5A1F';
         const muted = css('--app-muted');
         const line = css('--app-line');
-        Chart.defaults.font.family = 'Outfit, system-ui, sans-serif';
+        Chart.defaults.font.family = "'Barlow Condensed', Barlow, system-ui, sans-serif";
+        Chart.defaults.font.size = 12;
         Chart.defaults.color = muted;
 
-        const palette = [primary, css('--app-done'), css('--app-warn'), css('--app-danger')];
+        const palette = [primary, css('--app-gold'), css('--app-muted'), css('--app-danger')];
         const datasets = config.datasets.map((d, i) => {
             const color = d.color || palette[i % palette.length];
             return {
@@ -30,7 +31,7 @@ export default (config) => ({
                 pointRadius: config.labels.length > 20 ? 0 : 3,
                 tension: 0.3,
                 fill: config.type === 'line' && i === 0,
-                borderRadius: 4,
+                borderRadius: 8,
                 maxBarThickness: 28,
                 segment: d.dashedFrom !== undefined ? { borderDash: (ctx) => (ctx.p0DataIndex >= d.dashedFrom ? [6, 6] : undefined) } : undefined,
                 ...d,
