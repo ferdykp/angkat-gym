@@ -10,7 +10,7 @@
 @endphp
 
 @section('content')
-    <section class="bg-gradient-to-br from-primary to-[#6B78F0] px-6 pt-12 pb-20 text-white">
+    <section class="mesh px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-20 text-white">
         <p class="text-sm font-semibold tracking-widest uppercase opacity-80">{{ __('Plan kamu siap') }}</p>
         <h1 class="mt-2 text-3xl leading-tight font-bold">{{ $planName }}</h1>
         <p class="mt-2 text-white/80">{{ __(':days hari/minggu · :min menit/sesi', ['days' => $profile->days_per_week, 'min' => $profile->session_minutes]) }}</p>

@@ -14,18 +14,18 @@
     <template x-if="s">
         <div class="flex flex-1 flex-col">
             {{-- Header --}}
-            <header class="sticky top-0 z-30 bg-surface/90 backdrop-blur-xl">
-                <div class="flex items-center gap-2 px-3 pt-3 pb-2">
-                    <button type="button" class="icon-btn" @click="pauseMenu = true" aria-label="{{ __('Jeda') }}" data-guide="back"><x-icon name="chevron-left" /></button>
+            <header class="sticky top-0 z-30 bg-surface/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+                <div class="flex items-center gap-2 px-3 pt-3 pb-2.5">
+                    <button type="button" class="icon-btn glass" @click="pauseMenu = true" aria-label="{{ __('Jeda') }}" data-guide="back"><x-icon name="pause" class="size-5" /></button>
                     <div class="min-w-0 flex-1 text-center">
-                        <button type="button" class="max-w-full truncate text-base font-bold" @click="rename()" x-text="s.name"></button>
-                        <button type="button" class="mx-auto flex items-center gap-1 text-sm font-semibold text-primary tabular-nums" @click="editTimer()" aria-label="{{ __('Koreksi timer') }}">
-                            <x-icon name="clock" class="size-3.5" /><span x-text="clock"></span><x-icon name="pencil" class="size-3 opacity-60" />
+                        <button type="button" class="max-w-full truncate text-[15px] font-semibold" @click="rename()" x-text="s.name"></button>
+                        <button type="button" class="mx-auto mt-0.5 flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-0.5 text-[15px] font-bold text-primary tabular-nums" @click="editTimer()" aria-label="{{ __('Koreksi timer') }}">
+                            <span class="size-1.5 animate-pulse rounded-full bg-primary"></span><span x-text="clock"></span>
                         </button>
                     </div>
-                    <button type="button" class="rounded-xl bg-done px-4 py-2 text-sm font-bold text-white active:scale-95" @click="requestFinish()">{{ __('SELESAI') }}</button>
+                    <button type="button" class="h-10 rounded-xl bg-done px-4 text-[13px] font-bold tracking-wide text-white shadow-[0_10px_24px_-10px_rgba(62,142,65,0.9)] transition active:scale-95" @click="requestFinish()">{{ __('SELESAI') }}</button>
                 </div>
-                <div class="h-1 bg-line"><div class="h-full bg-done transition-all duration-500" :style="`width: ${progress * 100}%`"></div></div>
+                <div class="mx-3 mb-1 h-1.5 overflow-hidden rounded-full bg-field"><div class="h-full rounded-full bg-gradient-to-r from-done to-[#7BD389] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" :style="`width: ${progress * 100}%`"></div></div>
             </header>
 
             {{-- Exercises --}}
@@ -35,9 +35,9 @@
                 </template>
 
                 <template x-for="(e, ei) in s.exercises" :key="e.key">
-                    <section class="card overflow-hidden transition" :class="[openKey === e.key && 'ring-2 ring-primary/60', e.superset_group && 'border-l-4 border-warn']">
+                    <section class="card overflow-hidden transition duration-300" :class="[openKey === e.key ? 'ring-2 ring-primary/70' : 'opacity-95', e.superset_group && 'border-l-4 border-warn', isDone(e) && openKey !== e.key && 'opacity-70']">
                         <div class="flex items-center gap-3 p-3">
-                            <a :href="'/exercises/' + e.exercise_id" class="relative size-12 shrink-0 overflow-hidden rounded-xl bg-field" aria-label="{{ __('Cara melakukan') }}">
+                            <a :href="'/exercises/' + e.exercise_id" class="relative size-12 shrink-0 overflow-hidden rounded-2xl bg-white ring-1 ring-line" aria-label="{{ __('Cara melakukan') }}">
                                 <img x-show="e.exercise?.image" :src="e.exercise?.image" alt="" class="size-full object-cover">
                                 <span class="absolute right-0.5 bottom-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">?</span>
                             </a>
@@ -67,7 +67,7 @@
                                 <span class="text-center"><x-icon name="check" class="mx-auto size-4" /></span>
                             </div>
                             <template x-for="(set, si) in e.sets" :key="si">
-                                <div class="relative grid grid-cols-[2rem_1fr_4.5rem_4.5rem_2.75rem] items-center gap-2 px-3 py-1.5 transition-colors"
+                                <div class="relative mx-2 grid grid-cols-[2rem_1fr_4.5rem_4.5rem_2.75rem] items-center gap-2 rounded-xl px-1 py-1.5 transition-colors duration-300"
                                      :class="set.is_completed ? 'bg-done-soft' : ''">
                                     <span x-show="openKey === e.key && si === nextSetIndex(e)" class="absolute top-1/2 left-0 h-6 w-1 -translate-y-1/2 rounded-r bg-primary"></span>
                                     <button type="button" class="mx-auto flex size-7 items-center justify-center rounded-lg text-sm font-bold"
@@ -92,14 +92,14 @@
                                                :value="set.duration_seconds" :placeholder="e.previous?.[si]?.duration_seconds ?? '—'"
                                                @change="setField(e, si, 'duration_seconds', $event.target.value)" aria-label="{{ __('Detik') }}">
                                     </template>
-                                    <button type="button" class="mx-auto flex size-9 items-center justify-center rounded-xl border-2 transition active:scale-90"
-                                            :class="set.is_completed ? 'border-done bg-done text-white' : 'border-line text-transparent'"
+                                    <button type="button" class="mx-auto flex size-9 items-center justify-center rounded-xl transition duration-200 active:scale-90"
+                                            :class="set.is_completed ? 'pop bg-done text-white shadow-[0_8px_18px_-8px_rgba(62,142,65,0.9)]' : 'bg-field text-transparent ring-1 ring-line'"
                                             @click="toggleSet(e, si)" :aria-pressed="set.is_completed" aria-label="{{ __('Tandai set selesai') }}" data-guide="check">
                                         <x-icon name="check" class="size-5" />
                                     </button>
                                 </div>
                             </template>
-                            <button type="button" class="m-3 mt-2 w-[calc(100%-1.5rem)] rounded-xl bg-field py-2.5 text-sm font-semibold text-primary" @click="addSet(e)">
+                            <button type="button" class="m-3 mt-2 flex w-[calc(100%-1.5rem)] items-center justify-center gap-1.5 rounded-xl border border-dashed border-primary/30 py-2.5 text-sm font-semibold text-primary transition active:scale-[0.98]" @click="addSet(e)">
                                 + {{ __('Tambah set') }}
                             </button>
                         </div>
@@ -112,8 +112,8 @@
             </div>
 
             {{-- Footer actions --}}
-            <footer class="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] bg-gradient-to-t from-surface via-surface/95 to-transparent px-3 pt-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                <div class="flex gap-2">
+            <footer class="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <div class="glass flex gap-2 rounded-[24px] p-2">
                     <button type="button" class="btn-ghost flex-1 text-sm" @click="completeAll()">{{ __('SEMUA') }}</button>
                     <button type="button" class="btn-primary flex-[2.5] text-sm" @click="logNext()" data-guide="next">
                         <x-icon name="check" class="size-5" /> {{ __('CATAT SET BERIKUTNYA') }}

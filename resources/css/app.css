@@ -9,19 +9,22 @@
 @theme {
     --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --color-primary: #3B4BD8;
-    --color-primary-dark: #2F3CB0;
-    --color-primary-soft: #E8EAFB;
     --color-done: #3E8E41;
-    --color-done-soft: #E4F2E5;
-    --color-warn: #E8912D;
-    --color-danger: #D93B3B;
+    --color-warn: #F59E0B;
+    --color-danger: #E5484D;
+    --color-violet: #7C5CFF;
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Semantic colors swap in dark mode, so views never need dark: variants for basics. */
+/* Semantic colors swap in dark mode, so views rarely need dark: variants. */
 @theme inline {
+    --color-primary: var(--app-primary);
+    --color-primary-dark: var(--app-primary-dark);
+    --color-primary-soft: var(--app-primary-soft);
+    --color-done-soft: var(--app-done-soft);
     --color-surface: var(--app-surface);
     --color-card: var(--app-card);
+    --color-elevated: var(--app-elevated);
     --color-ink: var(--app-ink);
     --color-muted: var(--app-muted);
     --color-line: var(--app-line);
@@ -29,24 +32,48 @@
 }
 
 :root {
+    --app-primary: #3B4BD8;
+    --app-primary-dark: #2F3CB0;
+    --app-primary-soft: #E9EBFC;
+    --app-done-soft: #E6F3E7;
     --app-surface: #F2F2F7;
     --app-card: #FFFFFF;
-    --app-ink: #111827;
-    --app-muted: #6B7280;
-    --app-line: #E5E7EB;
-    --app-field: #F4F5F8;
+    --app-elevated: #FFFFFF;
+    --app-ink: #0D0F1C;
+    --app-muted: #6B7084;
+    --app-line: #E7E8EF;
+    --app-field: #F2F3F7;
+    --app-grad: linear-gradient(135deg, #3B4BD8 0%, #5B4FE6 55%, #7C5CFF 100%);
+    --app-glow: 0 12px 30px -12px rgb(59 75 216 / 0.65);
+    --app-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px -12px rgb(16 24 40 / 0.12);
+    /* Body map */
+    --app-glass-ring: rgb(15 23 42 / 0.07);
+    --map-skin: #E4E6EE;
+    --map-muscle: #C7CBD8;
+    --map-detail: #D6D9E3;
+    --map-gap: var(--app-card);
     color-scheme: light;
 }
 
 .dark {
-    --app-surface: #0C0D12;
-    --app-card: #17181F;
-    --app-ink: #F3F4F6;
-    --app-muted: #9CA3AF;
-    --app-line: #2A2C36;
-    --app-field: #21232C;
-    --color-primary-soft: #23285A;
-    --color-done-soft: #1C3320;
+    --app-primary: #5B6CFF;
+    --app-primary-dark: #4A59E8;
+    --app-primary-soft: rgb(91 108 255 / 0.16);
+    --app-done-soft: rgb(62 142 65 / 0.18);
+    --app-surface: #07080C;
+    --app-card: #12141B;
+    --app-elevated: #1A1D27;
+    --app-ink: #F4F5FA;
+    --app-muted: #8D92A6;
+    --app-line: #232633;
+    --app-field: #1B1E29;
+    --app-grad: linear-gradient(135deg, #4656F0 0%, #6550F5 55%, #8A6BFF 100%);
+    --app-glow: 0 14px 34px -14px rgb(91 108 255 / 0.8);
+    --app-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 30px -18px rgb(0 0 0 / 0.9);
+    --app-glass-ring: rgb(255 255 255 / 0.07);
+    --map-skin: #1F222D;
+    --map-muscle: #3A3E4F;
+    --map-detail: #2B2F3C;
     color-scheme: dark;
 }
 
@@ -56,18 +83,123 @@
 
 html {
     -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
 }
 
+h1, h2, h3 {
+    letter-spacing: -0.02em;
+}
+
+/* ---------- Page transitions (View Transitions API; no JS, ignored by older browsers) ---------- */
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-old(root) {
+    animation: 140ms ease-in both vt-out;
+}
+
+::view-transition-new(root) {
+    animation: 260ms var(--ease-spring) both vt-in;
+}
+
+.vt-nav {
+    view-transition-name: bottom-nav;
+}
+
+@keyframes vt-out {
+    to { opacity: 0; }
+}
+
+@keyframes vt-in {
+    from { opacity: 0; transform: translateY(8px); }
+}
+
+/* Content entrance with a light stagger. */
+@keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+}
+
+.rise > * {
+    /* backwards, not both: a lingering transform would trap position:fixed children (FABs, CTAs). */
+    animation: rise 420ms var(--ease-spring) backwards;
+}
+
+.rise > *:nth-child(2) { animation-delay: 40ms; }
+.rise > *:nth-child(3) { animation-delay: 80ms; }
+.rise > *:nth-child(4) { animation-delay: 120ms; }
+.rise > *:nth-child(5) { animation-delay: 160ms; }
+.rise > *:nth-child(n + 6) { animation-delay: 200ms; }
+
+/* Top loading bar while the next page is requested (toggled in resources/js/lib/nav.js). */
+.nav-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 80;
+    height: 3px;
+    background: var(--app-grad);
+    transform-origin: left;
+    transform: scaleX(0);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.is-navigating .nav-bar {
+    opacity: 1;
+    animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+@keyframes nav-progress {
+    0% { transform: scaleX(0); }
+    20% { transform: scaleX(0.45); }
+    100% { transform: scaleX(0.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root), ::view-transition-new(root), .rise > * {
+        animation: none;
+    }
+}
+
+/* Ambient gradient used behind auth, hero and celebration screens. */
+.mesh {
+    background:
+        radial-gradient(60% 50% at 15% 0%, rgb(124 92 255 / 0.55), transparent 70%),
+        radial-gradient(50% 45% at 95% 10%, rgb(59 75 216 / 0.7), transparent 70%),
+        radial-gradient(60% 60% at 50% 100%, rgb(70 86 240 / 0.35), transparent 70%),
+        #0A0B14;
+}
+
+.grad {
+    background: var(--app-grad);
+}
+
+.text-grad {
+    background: var(--app-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* ---------- Components ---------- */
 @utility card {
-    @apply rounded-2xl bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)];
+    @apply rounded-[22px] bg-card;
+    box-shadow: var(--app-shadow);
+}
+
+@utility glass {
+    @apply bg-card/95 backdrop-blur-2xl backdrop-saturate-150 dark:bg-card/85;
+    box-shadow: var(--app-shadow), inset 0 0 0 1px var(--app-glass-ring);
 }
 
 @utility btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold tracking-wide transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-semibold tracking-wide transition duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
 }
 
 @utility btn-primary {
-    @apply btn bg-primary text-white shadow-[0_6px_16px_-6px_rgba(59,75,216,0.6)] hover:bg-primary-dark;
+    @apply btn text-white;
+    background: var(--app-grad);
+    box-shadow: var(--app-glow);
 }
 
 @utility btn-soft {
@@ -75,7 +207,7 @@ html {
 }
 
 @utility btn-ghost {
-    @apply btn border border-line bg-card text-ink;
+    @apply btn bg-field text-ink;
 }
 
 @utility btn-danger {
@@ -83,40 +215,50 @@ html {
 }
 
 @utility icon-btn {
-    @apply inline-flex size-10 items-center justify-center rounded-full text-ink transition hover:bg-field active:scale-95;
+    @apply inline-flex size-10 items-center justify-center rounded-full text-ink transition duration-200 hover:bg-field active:scale-90;
 }
 
 @utility input {
-    @apply w-full rounded-xl border border-transparent bg-field px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20;
+    @apply h-12 w-full rounded-2xl border-0 bg-card px-4 text-base text-ink ring-1 ring-line outline-none transition placeholder:text-muted focus:ring-2 focus:ring-primary dark:bg-field dark:ring-transparent;
 }
 
 @utility label {
-    @apply mb-1.5 block text-sm font-medium text-muted;
+    @apply mb-1.5 block text-[13px] font-medium text-muted;
 }
 
 @utility chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-2 text-sm font-medium text-ink transition;
+    @apply inline-flex h-9 items-center gap-1.5 rounded-full bg-field px-3.5 text-sm font-medium text-ink transition duration-200 active:scale-95;
 }
 
 @utility chip-active {
-    @apply border-primary bg-primary text-white;
+    @apply text-white;
+    background: var(--app-grad);
+    box-shadow: var(--app-glow);
 }
 
 @utility option-card {
-    @apply flex w-full items-center gap-4 rounded-2xl border-2 border-transparent bg-card p-4 text-left transition active:scale-[0.99];
+    @apply flex w-full items-center gap-4 rounded-[20px] bg-card p-4 text-left ring-1 ring-line transition duration-200 active:scale-[0.99];
 }
 
 @utility option-card-active {
-    @apply border-primary bg-primary-soft;
+    @apply bg-primary-soft ring-2 ring-primary;
 }
 
 @utility section-title {
-    @apply mb-3 text-lg font-bold text-ink;
+    @apply mb-3 text-[17px] font-semibold text-ink;
+}
+
+@utility eyebrow {
+    @apply text-[11px] font-semibold tracking-[0.14em] text-muted uppercase;
 }
 
 @utility num-input {
-    @apply w-full rounded-lg bg-field py-2 text-center text-base font-semibold text-ink tabular-nums outline-none focus:ring-2 focus:ring-primary/40;
-    }
+    @apply h-10 w-full rounded-xl bg-field text-center text-base font-semibold text-ink tabular-nums ring-1 ring-transparent outline-none transition focus:bg-card focus:ring-2 focus:ring-primary;
+}
+
+@utility tile {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-2xl;
+}
 
 .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -126,16 +268,39 @@ html {
     scrollbar-width: none;
 }
 
-/* Body map */
-.body-map [id^='muscle-'] {
-    fill: var(--app-line);
-    transition: fill 0.25s, opacity 0.25s;
-}
-
+/* ---------- Body map ---------- */
 .body-map .body-outline {
-    fill: var(--app-field);
+    fill: var(--map-skin);
 }
 
-.body-map.interactive [id^='muscle-'] {
+.body-map .body-detail {
+    fill: var(--map-detail);
+    stroke: var(--map-gap);
+    stroke-width: 1.1;
+}
+
+.body-map .body-muscles path {
+    fill: var(--map-muscle);
+    stroke: var(--map-gap);
+    stroke-width: 1.1;
+    stroke-linejoin: round;
+    transition: fill 0.3s;
+}
+
+.body-map.interactive .body-muscles path {
     cursor: pointer;
+}
+
+@keyframes wave {
+    20%, 60% { transform: rotate(14deg); }
+    40%, 80% { transform: rotate(-8deg); }
+}
+
+/* Check-mark pop when a set is completed. */
+@keyframes pop {
+    40% { transform: scale(1.18); }
+}
+
+.pop {
+    animation: pop 260ms var(--ease-spring);
 }

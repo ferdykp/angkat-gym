@@ -7,14 +7,16 @@
         $svgs[$side] ??= file_get_contents(resource_path("svg/body-{$side}.svg"));
     }
 @endphp
-<div id="{{ $uid }}" {{ $attributes->class(['body-map grid gap-2', 'interactive' => $interactive, 'grid-cols-2' => count($sides) > 1]) }}>
-    <style>
-        @foreach ($values as $slug => $v)
-            @if ($v > 0)
-                #{{ $uid }} #muscle-{{ $slug }} { fill: color-mix(in srgb, var(--color-primary) {{ (int) round(25 + 75 * min(1, $v)) }}%, var(--app-line)); }
-            @endif
-        @endforeach
-    </style>
+<div id="{{ $uid }}" {{ $attributes->class(['body-map grid gap-1', 'interactive' => $interactive, 'grid-cols-2' => count($sides) > 1]) }}>
+    @if ($values)
+        <style>
+            @foreach ($values as $slug => $v)
+                @if ($v > 0)
+                    #{{ $uid }} #muscle-{{ $slug }} { fill: color-mix(in srgb, var(--color-primary) {{ (int) round(30 + 70 * min(1, $v)) }}%, var(--map-muscle)); }
+                @endif
+            @endforeach
+        </style>
+    @endif
     @foreach ($sides as $side)
         <div class="[&>svg]:h-full [&>svg]:w-full">{!! $svgs[$side] !!}</div>
     @endforeach

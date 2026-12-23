@@ -35,7 +35,8 @@
 @endphp
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3B4BD8">
+<meta name="theme-color" content="#07080C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -49,7 +50,14 @@
         const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.classList.toggle('dark', dark);
     })();
+    // Skipped cross-document view transitions (e.g. POST + redirect) are fine; keep their promises quiet.
+    ['pageswap', 'pagereveal'].forEach((type) => addEventListener(type, (e) =>
+        ['ready', 'finished', 'updateCallbackDone'].forEach((k) => e.viewTransition?.[k]?.catch(() => {}))));
     window.Angkat = {{ \Illuminate\Support\Js::from($client) }};
+</script>
+{{-- Prefetch same-origin pages on hover/touch so tab switches feel instant (Chromium; ignored elsewhere). --}}
+<script type="speculationrules">
+    {"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/me/export*", "/sw.js", "/logout"]}}]}, "eagerness": "moderate"}]}
 </script>
 @fonts
 @vite(['resources/css/app.css', 'resources/js/app.js'])

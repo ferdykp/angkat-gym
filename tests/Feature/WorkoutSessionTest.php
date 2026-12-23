@@ -7,6 +7,7 @@ use App\Models\PersonalRecord;
 use App\Models\Routine;
 use App\Models\User;
 use App\Models\Workout;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -214,4 +215,19 @@ it('compares the summary with the previous session of the same routine', functio
     }
 
     $this->get("/workouts/{$uuid}")->assertOk()->assertSee('Dibanding sesi sebelumnya')->assertSee('+20%');
+});
+
+it('deletes workouts without DISTINCT + ORDER BY queries (rejected by MySQL)', function () {
+    $this->actingAs($this->user);
+    $uuid = (string) Str::uuid();
+    $this->putJson("/workouts/{$uuid}/sync", payload($this->bench, [set(60, 10)]));
+
+    $queries = [];
+    DB::listen(function ($q) use (&$queries) {
+        $queries[] = strtolower($q->sql);
+    });
+    $this->deleteJson("/workouts/{$uuid}")->assertNoContent();
+
+    expect(collect($queries)->filter(fn ($sql) => str_contains($sql, 'distinct') && str_contains($sql, 'order by'))->all())->toBe([])
+        ->and(Workout::where('client_uuid', $uuid)->exists())->toBeFalse();
 });

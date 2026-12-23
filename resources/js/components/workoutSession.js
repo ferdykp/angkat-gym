@@ -434,8 +434,15 @@ export default ({ showGuide = false } = {}) => ({
     async quit() {
         if (!confirm(t('quitConfirm'))) return;
         clearTimeout(this._save);
-        await deleteSession(this.s.uuid);
-        await enqueue(this.s.uuid, 'delete');
+        const uuid = this.s.uuid;
+        await deleteSession(uuid);
+        try {
+            // Delete right away so Training no longer offers "Resume"; queue it only when that fails.
+            await api(`/workouts/${uuid}`, { method: 'DELETE' });
+            await db.outbox.delete(uuid);
+        } catch {
+            await enqueue(uuid, 'delete');
+        }
         location.href = '/training';
     },
 

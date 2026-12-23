@@ -1,37 +1,38 @@
 {{-- Rest timer --}}
-<div x-show="restActive" x-cloak x-transition.opacity class="fixed inset-0 z-40 flex items-end justify-center bg-black/30" @click.self="skipRest()">
-    <div x-show="restActive" x-transition:enter="transition duration-300 ease-out" x-transition:enter-start="translate-y-full"
-         class="w-full max-w-[480px] rounded-t-3xl bg-card px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center shadow-2xl" role="timer" aria-live="off">
-        <p class="text-sm font-semibold tracking-wide text-muted uppercase">{{ __('Istirahat') }}</p>
-        <div class="relative mx-auto my-4 size-52">
+<div x-show="restActive" x-cloak x-transition.opacity.duration.300ms class="fixed inset-0 z-40 flex items-end justify-center bg-black/40 backdrop-blur-sm" @click.self="skipRest()">
+    <div x-show="restActive" x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="translate-y-full"
+         class="mesh w-full max-w-[480px] rounded-t-[32px] px-6 pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-white shadow-2xl" role="timer" aria-live="off">
+        <p class="text-[11px] font-semibold tracking-[0.2em] text-white/60 uppercase">{{ __('Istirahat') }}</p>
+        <div class="relative mx-auto my-5 size-56">
             <svg viewBox="0 0 100 100" class="size-full -rotate-90">
-                <circle cx="50" cy="50" r="44" fill="none" stroke="var(--app-line)" stroke-width="7" />
-                <circle cx="50" cy="50" r="44" fill="none" stroke="var(--color-primary)" stroke-width="7" stroke-linecap="round"
+                <defs><linearGradient id="rest-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A9BFF"/><stop offset="1" stop-color="#B49CFF"/></linearGradient></defs>
+                <circle cx="50" cy="50" r="44" fill="none" stroke="rgb(255 255 255 / 0.1)" stroke-width="6" />
+                <circle cx="50" cy="50" r="44" fill="none" stroke="url(#rest-grad)" stroke-width="6" stroke-linecap="round"
                         stroke-dasharray="276.46" :stroke-dashoffset="276.46 * (1 - restRemaining / (s.rest_total || 1))" class="transition-[stroke-dashoffset] duration-500 ease-linear" />
             </svg>
-            <span class="absolute inset-0 flex items-center justify-center text-6xl font-bold tabular-nums" x-text="Math.floor(restRemaining / 60) + ':' + String(restRemaining % 60).padStart(2, '0')"></span>
+            <span class="absolute inset-0 flex items-center justify-center text-[64px] font-bold tracking-tight tabular-nums" x-text="Math.floor(restRemaining / 60) + ':' + String(restRemaining % 60).padStart(2, '0')"></span>
         </div>
-        <p x-show="nextUp" class="mb-5 truncate text-sm text-muted">{{ __('Berikutnya') }}: <b class="text-ink" x-text="nextUp"></b></p>
+        <p x-show="nextUp" class="mx-auto mb-6 max-w-full truncate rounded-full bg-white/10 px-4 py-2 text-sm text-white/70">{{ __('Berikutnya') }}: <b class="text-white" x-text="nextUp"></b></p>
         <div class="grid grid-cols-3 gap-3">
-            <button type="button" class="btn-ghost" @click="adjustRest(-15)">−15</button>
-            <button type="button" class="btn-primary" @click="skipRest()">{{ __('LEWATI') }}</button>
-            <button type="button" class="btn-ghost" @click="adjustRest(15)">+15</button>
+            <button type="button" class="btn bg-white/10 text-white" @click="adjustRest(-15)">−15</button>
+            <button type="button" class="btn bg-white text-[#1B1F5E]" @click="skipRest()">{{ __('LEWATI') }}</button>
+            <button type="button" class="btn bg-white/10 text-white" @click="adjustRest(15)">+15</button>
         </div>
     </div>
 </div>
 
 {{-- Pause menu --}}
-<div x-show="pauseMenu" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex justify-center bg-primary text-white">
+<div x-show="pauseMenu" x-cloak x-transition.opacity.duration.300ms class="mesh fixed inset-0 z-50 flex justify-center text-white">
     <div class="flex w-full max-w-[480px] flex-col px-6 pt-16 pb-[max(2rem,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label="{{ __('Menu jeda') }}">
         <p class="text-sm font-semibold tracking-widest uppercase opacity-80">{{ __('Dijeda') }}</p>
         <h2 class="mt-1 text-3xl font-bold" x-text="s.name"></h2>
         <p class="mt-2 text-5xl font-bold tabular-nums" x-text="clock"></p>
         <p class="mt-2 text-white/80"><span x-text="totals.done"></span>/<span x-text="totals.sets"></span> {{ __('set selesai') }}</p>
         <div class="mt-auto space-y-3">
-            <button type="button" class="btn w-full bg-white/15 py-4 text-white" @click="leaveForNow()"><x-icon name="clock" class="size-5" /> {{ __('Tinggalkan sebentar') }}</button>
-            <button type="button" class="btn w-full bg-white/15 py-4 text-white" @click="restart()"><x-icon name="refresh" class="size-5" /> {{ __('Ulangi') }}</button>
-            <button type="button" class="btn w-full bg-white/15 py-4 text-white" @click="quit()"><x-icon name="x" class="size-5" /> {{ __('Keluar') }}</button>
-            <button type="button" class="btn w-full bg-white py-4 text-primary" @click="pauseMenu = false"><x-icon name="play" class="size-5" /> {{ __('LANJUTKAN') }}</button>
+            <button type="button" class="btn h-14 w-full justify-start bg-white/10 px-5 text-white ring-1 ring-white/10 backdrop-blur" @click="leaveForNow()"><x-icon name="clock" class="size-5" /> {{ __('Tinggalkan sebentar') }}</button>
+            <button type="button" class="btn h-14 w-full justify-start bg-white/10 px-5 text-white ring-1 ring-white/10 backdrop-blur" @click="restart()"><x-icon name="refresh" class="size-5" /> {{ __('Ulangi') }}</button>
+            <button type="button" class="btn h-14 w-full justify-start bg-white/10 px-5 text-white ring-1 ring-white/10 backdrop-blur" @click="quit()"><x-icon name="x" class="size-5" /> {{ __('Keluar') }}</button>
+            <button type="button" class="btn h-14 w-full bg-white text-[#1B1F5E]" @click="pauseMenu = false"><x-icon name="play" class="size-5" /> {{ __('LANJUTKAN') }}</button>
         </div>
     </div>
 </div>
@@ -88,7 +89,7 @@
     <div class="grid grid-cols-3 gap-2 text-center">
         <div class="rounded-2xl bg-field p-3"><p class="text-xs text-muted">{{ __('Durasi') }}</p><p class="text-lg font-bold tabular-nums" x-text="clock"></p></div>
         <div class="rounded-2xl bg-field p-3"><p class="text-xs text-muted">{{ __('Set') }}</p><p class="text-lg font-bold" x-text="totals.done"></p></div>
-        <div class="rounded-2xl bg-field p-3"><p class="text-xs text-muted">{{ __('Volume') }}</p><p class="text-lg font-bold" x-text="Math.round(unit === 'lbs' ? totals.volume * 2.20462 : totals.volume).toLocaleString() + ' ' + unit"></p></div>
+        <div class="rounded-2xl bg-field p-3"><p class="text-xs text-muted">{{ __('Volume') }}</p><p class="text-lg font-bold" x-text="fmt(Math.round(unit === 'lbs' ? totals.volume * 2.20462 : totals.volume)) + ' ' + unit"></p></div>
     </div>
     <p x-show="totals.done < totals.sets" class="mt-4 rounded-xl bg-warn/10 p-3 text-sm text-warn">
         <span x-text="totals.sets - totals.done"></span> {{ __('set belum dicentang dan tidak akan disimpan.') }}
@@ -111,7 +112,7 @@
             <div class="mt-8 grid w-full grid-cols-3 gap-2">
                 <div class="card p-3"><p class="text-xs text-muted">{{ __('Durasi') }}</p><p class="text-lg font-bold" x-text="summary.duration"></p></div>
                 <div class="card p-3"><p class="text-xs text-muted">{{ __('Set') }}</p><p class="text-lg font-bold" x-text="summary.done"></p></div>
-                <div class="card p-3"><p class="text-xs text-muted">{{ __('Volume') }}</p><p class="text-lg font-bold" x-text="summary.volume.toLocaleString() + ' kg'"></p></div>
+                <div class="card p-3"><p class="text-xs text-muted">{{ __('Volume') }}</p><p class="text-lg font-bold" x-text="fmt(summary.volume) + ' kg'"></p></div>
             </div>
         </template>
         <a href="{{ route('training') }}" class="btn-primary mt-auto w-full">{{ __('Kembali ke Latihan') }}</a>

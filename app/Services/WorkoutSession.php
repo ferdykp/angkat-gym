@@ -217,7 +217,8 @@ class WorkoutSession
 
     public function delete(Workout $workout): void
     {
-        $exerciseIds = $workout->sets()->distinct()->pluck('exercise_id');
+        // reorder(): MySQL rejects DISTINCT with an ORDER BY on columns outside the select list.
+        $exerciseIds = $workout->sets()->reorder()->distinct()->pluck('exercise_id');
         $wasFinished = $workout->isFinished();
         $workout->delete();
 

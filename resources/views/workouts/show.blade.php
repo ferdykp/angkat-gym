@@ -8,9 +8,9 @@
 @section('content')
     <div x-data="{ confirmDelete: false }">
         @if ($isNew)
-            <section class="relative -mx-4 -mt-3 mb-5 overflow-hidden bg-gradient-to-br from-primary to-[#6B78F0] px-6 pt-10 pb-8 text-center text-white">
+            <section class="mesh relative -mx-4 -mt-4 mb-5 overflow-hidden rounded-b-[32px] px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-9 text-center text-white">
                 <div class="pointer-events-none absolute inset-0 opacity-30" style="background-image: radial-gradient(circle at 20% 30%, #fff 2px, transparent 3px), radial-gradient(circle at 70% 20%, #fff 1.5px, transparent 3px), radial-gradient(circle at 85% 70%, #fff 2px, transparent 3px), radial-gradient(circle at 30% 80%, #fff 1.5px, transparent 3px); background-size: 120px 120px;"></div>
-                <div class="relative mx-auto flex size-16 items-center justify-center rounded-full bg-white/20"><x-icon name="trophy" class="size-8" /></div>
+                <div class="relative mx-auto flex size-20 items-center justify-center rounded-[26px] bg-white/12 ring-1 ring-white/20 backdrop-blur"><x-icon name="trophy" class="size-10 text-[#FFD66B]" /></div>
                 <h1 class="relative mt-4 text-3xl font-bold">{{ __('Kerja bagus!') }}</h1>
                 <p class="relative mt-1 text-white/80">{{ __('Workout ke-:n selesai.', ['n' => \App\Models\Workout::where('status', 'finished')->where('finished_at', '<=', $workout->finished_at)->count()]) }}</p>
             </section>

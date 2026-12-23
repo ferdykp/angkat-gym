@@ -1,4 +1,4 @@
-<div x-data="installPrompt" x-show="showBanner" x-cloak x-transition class="mx-4 mt-3 flex items-center gap-3 rounded-2xl bg-card p-3 shadow-sm">
+<div x-data="installPrompt" x-show="showBanner" x-cloak x-transition class="card mb-4 flex items-center gap-3 p-3">
     <img src="/icons/icon-192.png" alt="" class="size-10 rounded-xl">
     <div class="min-w-0 flex-1 text-sm">
         <p class="font-semibold">{{ __('Pasang Angkat di layar utama') }}</p>

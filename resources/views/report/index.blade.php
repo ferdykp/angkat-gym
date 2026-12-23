@@ -11,7 +11,7 @@
 @endphp
 
 @section('content')
-    <x-page-header :title="__('Laporan')" />
+    <x-page-header :title="__('Laporan')" :subtitle="__('Progres, rekor, dan konsistensimu')" />
 
     @if ($totals['workouts'] === 0)
         <div class="mb-4"><x-empty-state icon="chart" :title="__('Belum ada data latihan')" :text="__('Selesaikan workout pertamamu; grafik, rekor, dan heatmap otot akan muncul di sini.')">
@@ -20,14 +20,16 @@
     @endif
 
     {{-- Totals --}}
-    <section class="mb-4 grid grid-cols-3 gap-2">
-        @foreach ([['dumbbell', number_format($totals['workouts'], 0, ',', '.'), __('Workout')], ['clock', number_format($totals['minutes'], 0, ',', '.'), __('Menit')], ['flame', Units::volume($totals['volume'], $unit), __('Volume')]] as [$icon, $value, $label])
-            <div class="card p-3.5">
-                <x-icon :name="$icon" class="size-5 text-primary" />
-                <p class="mt-2 truncate text-lg font-bold tabular-nums">{{ $value }}</p>
-                <p class="text-xs text-muted">{{ $label }}</p>
+    <section class="mb-4 grid grid-cols-2 gap-3">
+        <div class="mesh relative col-span-2 overflow-hidden rounded-[26px] p-5 text-white shadow-[var(--app-glow)]">
+            <p class="text-[11px] font-semibold tracking-[0.16em] text-white/60 uppercase">{{ __('Total volume') }}</p>
+            <p class="mt-1 text-[40px] leading-none font-bold tracking-tight tabular-nums">{{ Units::volume($totals['volume'], $unit) }}</p>
+            <div class="mt-4 flex gap-2 text-[12px] font-medium">
+                <span class="rounded-full bg-white/12 px-3 py-1.5">{{ trans_choice(':count workout|:count workout', $totals['workouts']) }}</span>
+                <span class="rounded-full bg-white/12 px-3 py-1.5">{{ number_format($totals['minutes'], 0, ',', '.') }} {{ __('menit') }}</span>
             </div>
-        @endforeach
+            <x-icon name="flame" class="absolute -right-4 -bottom-6 size-36 text-white/[0.07]" />
+        </div>
     </section>
 
     {{-- This week --}}

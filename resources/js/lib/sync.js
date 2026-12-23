@@ -11,6 +11,9 @@ let flushing = null;
 const pending = () => db.outbox.filter((i) => !i.failed).count();
 const announce = async () => window.dispatchEvent(new CustomEvent('sync-pending', { detail: await pending() }));
 
+/** True while a quit (delete) for this workout is still waiting to reach the server. */
+export const pendingDelete = async (uuid) => (await db.outbox.get(uuid))?.op === 'delete';
+
 export async function enqueue(uuid, op, payload = null) {
     await db.outbox.put({ uuid, op, payload, at: Date.now() });
     await announce();

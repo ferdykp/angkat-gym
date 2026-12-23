@@ -34,11 +34,11 @@
             @endforeach
         </ol>
 
-        <div class="fixed inset-x-0 bottom-20 z-30 mx-auto max-w-[480px] px-4">
-            <button type="button" class="btn-primary w-full py-4" @click="startWorkout(@js($routine->sessionTemplate()))" @disabled($routine->items->isEmpty())>
+        <div class="fixed inset-x-0 bottom-[6.75rem] z-30 mx-auto max-w-[480px] px-4">
+            <button type="button" class="btn-primary h-14 w-full text-base" @click="startWorkout(@js($routine->sessionTemplate()))" @disabled($routine->items->isEmpty())>
                 <x-icon name="play" class="size-5" /> {{ __('MULAI WORKOUT') }}
             </button>
         </div>
-        <div class="h-20"></div>
+        <div class="h-24"></div>
     </div>
 @endsection

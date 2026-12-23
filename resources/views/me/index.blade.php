@@ -6,16 +6,23 @@
 
 @section('content')
 <div x-data="{ regen: false, del: {{ $errors->deleteAccount->any() ? 'true' : 'false' }}, pwd: {{ $errors->updatePassword->any() ? 'true' : 'false' }} }">
-    <header class="mb-5 flex items-center gap-4">
-        <div class="flex size-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-primary to-[#6B78F0] text-2xl font-bold text-white">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</div>
-        <div class="min-w-0">
-            <h1 class="truncate text-2xl font-bold">{{ __('Halo, :name', ['name' => \Illuminate\Support\Str::of($user->name)->before(' ')]) }}</h1>
-            <p class="text-sm text-muted">{{ trans_choice(':count workout selesai|:count workout selesai', $stats['workouts']) }} · {{ __('sejak :date', ['date' => $stats['since']->translatedFormat('M Y')]) }}</p>
+    <header class="mesh relative mb-6 overflow-hidden rounded-[28px] p-5 text-white shadow-[var(--app-glow)]">
+        <div class="flex items-center gap-4">
+            <div class="flex size-16 shrink-0 items-center justify-center rounded-[22px] bg-white/12 text-2xl font-bold ring-1 ring-white/20 backdrop-blur">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</div>
+            <div class="min-w-0">
+                <h1 class="truncate text-[24px] leading-tight font-bold">{{ __('Halo, :name', ['name' => \Illuminate\Support\Str::of($user->name)->before(' ')]) }}</h1>
+                <p class="truncate text-sm text-white/60">{{ $user->email }}</p>
+            </div>
+        </div>
+        <div class="mt-5 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-2xl bg-white/10 py-2.5"><p class="text-lg font-bold">{{ $stats['workouts'] }}</p><p class="text-[11px] text-white/60">{{ __('Workout') }}</p></div>
+            <div class="rounded-2xl bg-white/10 py-2.5"><p class="text-lg font-bold">{{ $profile->days_per_week }}×</p><p class="text-[11px] text-white/60">{{ __('per minggu') }}</p></div>
+            <div class="rounded-2xl bg-white/10 py-2.5"><p class="text-lg font-bold">{{ $stats['since']->translatedFormat('M y') }}</p><p class="text-[11px] text-white/60">{{ __('Bergabung') }}</p></div>
         </div>
     </header>
 
     {{-- Profile --}}
-    <h2 class="mb-2 px-1 text-sm font-semibold text-muted uppercase">{{ __('Profil saya') }}</h2>
+    <h2 class="eyebrow mb-2 px-1">{{ __('Profil saya') }}</h2>
     <section class="card mb-5 divide-y divide-line overflow-hidden">
         <a href="{{ route('me.profile') }}" class="flex items-center gap-3 p-4">
             <x-icon name="user" class="size-5 text-primary" />
@@ -29,7 +36,7 @@
     </section>
 
     {{-- Settings --}}
-    <h2 class="mb-2 px-1 text-sm font-semibold text-muted uppercase">{{ __('Pengaturan umum') }}</h2>
+    <h2 class="eyebrow mb-2 px-1">{{ __('Pengaturan umum') }}</h2>
     <form method="POST" action="{{ route('me.settings') }}" class="card mb-5 divide-y divide-line">
         @csrf @method('PUT')
         @foreach (['weight_unit' => [__('Satuan berat'), ['kg' => 'kg', 'lbs' => 'lbs']], 'length_unit' => [__('Satuan panjang'), ['cm' => 'cm', 'ft' => 'ft']], 'week_starts_on' => [__('Awal minggu'), [1 => __('Senin'), 0 => __('Minggu')]], 'theme' => [__('Tema'), ['system' => __('Sistem'), 'light' => __('Terang'), 'dark' => __('Gelap')]]] as $field => [$label, $options])
@@ -62,7 +69,7 @@
     </form>
 
     {{-- Language --}}
-    <h2 class="mb-2 px-1 text-sm font-semibold text-muted uppercase">{{ __('Bahasa') }}</h2>
+    <h2 class="eyebrow mb-2 px-1">{{ __('Bahasa') }}</h2>
     <form method="POST" action="{{ route('me.settings') }}" class="card mb-5 grid grid-cols-2 gap-2 p-2">
         @csrf @method('PUT')
         @foreach (['id' => '🇮🇩 Indonesia', 'en' => '🇬🇧 English'] as $code => $label)
@@ -71,7 +78,7 @@
     </form>
 
     {{-- Data --}}
-    <h2 class="mb-2 px-1 text-sm font-semibold text-muted uppercase">{{ __('Data') }}</h2>
+    <h2 class="eyebrow mb-2 px-1">{{ __('Data') }}</h2>
     <section class="card mb-5 divide-y divide-line">
         <a href="{{ route('me.export') }}" class="flex items-center gap-3 p-4">
             <x-icon name="download" class="size-5 text-primary" /><span class="flex-1"><span class="block font-semibold">{{ __('Export CSV') }}</span><span class="block text-sm text-muted">{{ __('Semua workout & set (format Hevy)') }}</span></span>
@@ -97,7 +104,7 @@
     </section>
 
     {{-- Account --}}
-    <h2 class="mb-2 px-1 text-sm font-semibold text-muted uppercase">{{ __('Akun') }}</h2>
+    <h2 class="eyebrow mb-2 px-1">{{ __('Akun') }}</h2>
     <section class="card mb-5 divide-y divide-line overflow-hidden">
         <div class="flex items-center gap-3 p-4"><x-icon name="user" class="size-5 text-muted" /><span class="min-w-0 flex-1 truncate">{{ $user->email }}</span></div>
         <button type="button" class="flex w-full items-center gap-3 p-4 text-left" @click="pwd = true"><x-icon name="lock" class="size-5 text-muted" /><span class="flex-1 font-medium">{{ __('Ganti password') }}</span><x-icon name="chevron-right" class="size-5 text-muted" /></button>
