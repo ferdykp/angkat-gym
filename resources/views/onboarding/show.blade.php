@@ -4,316 +4,248 @@
     $year = now()->year;
     $days = [1 => __('Sen'), 2 => __('Sel'), 3 => __('Rab'), 4 => __('Kam'), 5 => __('Jum'), 6 => __('Sab'), 0 => __('Min')];
     $focus = \App\Http\Requests\ProfileRequest::focusOptions();
+    $enter = 'x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="opacity-0 translate-y-1"';
+    // Auto-advance after a single choice; the short delay lets the selection register visually.
+    $advance = 'setTimeout(() => next(), 160)';
 @endphp
 
 @section('content')
 <div x-data="onboarding" class="flex min-h-dvh flex-col">
-    {{-- Loading --}}
-    <div x-show="phase === 'loading'" x-cloak class="flex flex-1 flex-col items-center justify-center px-8 text-center">
-        <div class="relative size-44">
-            <svg viewBox="0 0 100 100" class="size-full -rotate-90">
-                <circle cx="50" cy="50" r="44" fill="none" stroke="var(--app-line)" stroke-width="6" />
-                <circle cx="50" cy="50" r="44" fill="none" stroke="var(--color-primary)" stroke-width="6" stroke-linecap="round"
-                        stroke-dasharray="276.46" :stroke-dashoffset="276.46 * (1 - percent / 100)" class="transition-[stroke-dashoffset] duration-100" />
-            </svg>
-            <span class="absolute inset-0 flex items-center justify-center text-4xl font-bold tabular-nums" x-text="Math.round(percent) + '%'"></span>
-        </div>
-        <h1 class="mt-8 text-2xl font-bold">{{ __('Menyusun plan untukmu') }}</h1>
-        <p class="mt-2 text-muted" x-text="percent < 30 ? @js(__('Menganalisis profilmu…')) : percent < 60 ? @js(__('Memilih gerakan terbaik…')) : percent < 85 ? @js(__('Menghitung beban awal…')) : @js(__('Menyusun jadwal mingguan…'))"></p>
+    {{-- Building the plan --}}
+    <div x-show="phase === 'loading'" x-cloak class="flex flex-1 flex-col justify-center px-6" role="status">
+        <x-logo :wordmark="false" size="size-16" class="logo-lift mb-8" />
+        <p class="text-[56px] leading-none font-semibold tabular-nums" x-text="Math.round(percent) + '%'"></p>
+        <div class="mt-5 h-1 overflow-hidden rounded-full bg-field"><div class="h-full bg-primary transition-[width] duration-100" :style="`width: ${percent}%`"></div></div>
+        <h1 class="mt-6 text-xl font-semibold">{{ __('Menyusun plan untukmu') }}</h1>
+        <p class="mt-1 text-muted" x-text="percent < 30 ? @js(__('Menganalisis profilmu…')) : percent < 60 ? @js(__('Memilih gerakan terbaik…')) : percent < 85 ? @js(__('Menghitung beban awal…')) : @js(__('Menyusun jadwal mingguan…'))"></p>
     </div>
 
     <div x-show="phase === 'form'" class="flex flex-1 flex-col">
-        <header class="sticky top-0 z-20 bg-surface/90 px-4 pt-4 pb-3 backdrop-blur">
-            <div class="flex items-center gap-3">
-                <button type="button" class="icon-btn -ml-2" @click="back()" :class="i === 0 && 'invisible'" aria-label="{{ __('Kembali') }}"><x-icon name="chevron-left" /></button>
-                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-field" role="progressbar" :aria-valuenow="i + 1" aria-valuemin="1" :aria-valuemax="steps.length">
-                    <div class="grad h-full rounded-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]" :style="`width: ${progress}%`"></div>
+        <header class="sticky top-0 z-20 bg-surface px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+            <div class="flex h-12 items-center gap-2">
+                <button type="button" class="icon-btn" @click="back()" :class="i === 0 && 'invisible'" aria-label="{{ __('Kembali') }}"><x-icon name="chevron-left" /></button>
+                <div class="flex flex-1 gap-1" role="progressbar" :aria-valuenow="i + 1" aria-valuemin="1" :aria-valuemax="steps.length" :aria-valuetext="(i + 1) + ' / ' + steps.length">
+                    <template x-for="(s, n) in steps" :key="s">
+                        <span class="h-1 flex-1 rounded-full transition-colors duration-300" :class="n <= i ? 'bg-primary' : 'bg-line'"></span>
+                    </template>
                 </div>
-                <span class="w-10 text-right text-sm font-semibold text-muted tabular-nums" x-text="(i + 1) + '/' + steps.length"></span>
+                <span class="w-11 text-center text-[13px] text-muted tabular-nums" x-text="(i + 1) + '/' + steps.length"></span>
             </div>
         </header>
 
-        <div class="flex-1 px-5 pt-4 pb-32">
-            {{-- 1 Gender --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'gender'">
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Apa jenis kelaminmu?') }}</h1>
-                <p class="mt-2 mb-6 text-muted">{{ __('Dipakai untuk memperkirakan kekuatan awal dan kebutuhan latihan.') }}</p>
-                <div class="space-y-3">
-                    @foreach (['male' => ['mars', __('Pria')], 'female' => ['venus', __('Wanita')], 'other' => ['smile', __('Lainnya / tidak ingin menyebut')]] as $value => [$icon, $label])
-                        @include('onboarding._option', ['icon' => $icon, 'label' => $label, 'active' => "a.gender === '$value'", 'click' => "a.gender = '$value'; setTimeout(() => next(), 180)"])
-                    @endforeach
-                </div>
-            </section>
-
-            {{-- 2 Goal --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'goal'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Apa tujuan utamamu?') }}</h1>
+        <div class="flex-1 px-5 pt-6 pb-32">
+            {{-- 1 Goal --}}
+            <section {!! $enter !!} x-show="step === 'goal'">
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Apa tujuan utamamu?') }}</h1>
                 <p class="mt-2 mb-6 text-muted">{{ __('Menentukan set, repetisi, dan waktu istirahat.') }}</p>
-                <div class="space-y-3">
+                <div class="space-y-2">
                     @foreach (['build_muscle' => ['dumbbell', __('Hipertrofi: 4 × 10, istirahat sedang')], 'lose_fat' => ['flame', __('Repetisi tinggi, istirahat singkat')], 'get_stronger' => ['trophy', __('Beban berat: 5 × 5, istirahat panjang')], 'stay_fit' => ['heart', __('Seimbang dan berkelanjutan')]] as $value => [$icon, $hint])
-                        @include('onboarding._option', ['icon' => $icon, 'label' => \App\Enums\Goal::from($value)->label(), 'hint' => $hint, 'active' => "a.goal === '$value'", 'click' => "a.goal = '$value'; setTimeout(() => next(), 180)"])
+                        @include('onboarding._option', ['icon' => $icon, 'label' => \App\Enums\Goal::from($value)->label(), 'hint' => $hint, 'active' => "a.goal === '$value'", 'click' => "a.goal = '$value'; $advance"])
                     @endforeach
                 </div>
             </section>
 
-            {{-- 3 Experience --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'experience'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Seberapa berpengalaman kamu?') }}</h1>
+            {{-- 2 Experience --}}
+            <section {!! $enter !!} x-show="step === 'experience'" x-cloak>
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Seberapa berpengalaman kamu?') }}</h1>
                 <p class="mt-2 mb-6 text-muted">{{ __('Kami sesuaikan volume dan pilihan gerakan.') }}</p>
-                <div class="space-y-3">
+                <div class="space-y-2">
                     @foreach (['beginner' => ['sprout', __('Kurang dari 6 bulan latihan rutin')], 'intermediate' => ['bolt', __('6 bulan – 2 tahun')], 'advanced' => ['crown', __('Lebih dari 2 tahun, paham teknik')]] as $value => [$icon, $hint])
-                        @include('onboarding._option', ['icon' => $icon, 'label' => \App\Enums\Experience::from($value)->label(), 'hint' => $hint, 'active' => "a.experience === '$value'", 'click' => "a.experience = '$value'; setTimeout(() => next(), 180)"])
+                        @include('onboarding._option', ['icon' => $icon, 'label' => \App\Enums\Experience::from($value)->label(), 'hint' => $hint, 'active' => "a.experience === '$value'", 'click' => "a.experience = '$value'; a.beginner = ".($value === 'beginner' ? 'true' : 'false')."; $advance"])
                     @endforeach
                 </div>
             </section>
 
-            {{-- 4 Age --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'age'" x-cloak class="text-center">
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Tahun berapa kamu lahir?') }}</h1>
-                <p class="mt-2 mb-10 text-muted">{{ __('Usia memengaruhi pemulihan dan intensitas.') }}</p>
-                <p class="text-6xl font-bold tabular-nums" x-text="a.birth_year"></p>
-                <p class="mb-6 text-muted"><span x-text="{{ $year }} - a.birth_year"></span> {{ __('tahun') }}</p>
-                @include('onboarding._ruler', ['min' => 1940, 'max' => $year - 12, 'step' => 1, 'value' => 'a.birth_year', 'change' => 'a.birth_year = v'])
+            {{-- 3 About: gender + birth year --}}
+            <section {!! $enter !!} x-show="step === 'about'" x-cloak>
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Tentang kamu') }}</h1>
+                <p class="mt-2 mb-6 text-muted">{{ __('Dipakai untuk memperkirakan kekuatan awal dan pemulihan.') }}</p>
+                <p class="section-title">{{ __('Jenis kelamin') }}</p>
+                <div class="segmented mb-8 h-12" role="radiogroup" aria-label="{{ __('Jenis kelamin') }}">
+                    @foreach (['male' => ['mars', __('Pria')], 'female' => ['venus', __('Wanita')], 'other' => ['smile', __('Lainnya')]] as $value => [$icon, $label])
+                        <button type="button" role="radio" class="seg h-11 gap-1.5 text-[15px]" :class="a.gender === '{{ $value }}' && 'seg-active'" :aria-checked="a.gender === '{{ $value }}'" @click="a.gender = '{{ $value }}'"><x-icon :name="$icon" class="size-[18px]" />{{ $label }}</button>
+                    @endforeach
+                </div>
+                <p class="section-title">{{ __('Tahun lahir') }}</p>
+                <div class="card p-4">
+                    @include('onboarding._stepper', ['field' => 'birth_year', 'label' => __('Tahun lahir'), 'display' => 'a.birth_year', 'input' => 'setBirthYear(v)', 'unit' => "($year - a.birth_year) + ' ".__('tahun')."'"])
+                </div>
             </section>
 
-            {{-- 5 Height --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'height'" x-cloak class="text-center">
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Berapa tinggi badanmu?') }}</h1>
-                <p class="mt-2 mb-6 text-muted">{{ __('Untuk menghitung BMI.') }}</p>
-                @include('onboarding._unit-toggle', ['field' => 'length_unit', 'options' => ['cm', 'ft']])
-                <p class="text-6xl font-bold tabular-nums"><span x-text="heightDisplay"></span> <span class="text-2xl text-muted" x-show="a.length_unit === 'cm'">cm</span></p>
-                <div class="mt-6">
+            {{-- 4 Body: height + weight + live BMI --}}
+            <section {!! $enter !!} x-show="step === 'body'" x-cloak>
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Tinggi dan berat badan') }}</h1>
+                <p class="mt-2 mb-6 text-muted">{{ __('Untuk BMI dan titik awal grafik berat badanmu.') }}</p>
+                <div class="mb-2 flex items-center justify-between px-1"><p class="flex items-center gap-1.5 text-[13px] font-medium text-muted"><x-icon name="ruler" class="size-4" />{{ __('Tinggi') }}</p>@include('onboarding._units', ['field' => 'length_unit', 'options' => ['cm', 'ft']])</div>
+                <div class="card mb-6 p-4">
                     <template x-if="a.length_unit === 'cm'">
-                        <div>@include('onboarding._ruler', ['min' => 120, 'max' => 220, 'step' => 1, 'value' => 'a.height_cm', 'change' => 'a.height_cm = v'])</div>
+                        <div>@include('onboarding._stepper', ['field' => 'height_cm', 'label' => __('Tinggi'), 'display' => 'Math.round(a.height_cm)', 'input' => 'setHeight(v)', 'unit' => "'cm'"])</div>
                     </template>
                     <template x-if="a.length_unit === 'ft'">
-                        <div>@include('onboarding._ruler', ['min' => 48, 'max' => 86, 'step' => 1, 'value' => 'Math.round(a.height_cm / 2.54)', 'change' => 'a.height_cm = Math.round(v * 2.54 * 10) / 10'])</div>
+                        <div>@include('onboarding._stepper', ['field' => 'height_cm', 'label' => __('Tinggi'), 'display' => 'heightDisplay', 'unit' => "'ft / in'"])</div>
                     </template>
                 </div>
-            </section>
-
-            {{-- 6 Weight --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'weight'" x-cloak class="text-center">
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Berapa berat badanmu sekarang?') }}</h1>
-                <p class="mt-2 mb-6 text-muted">{{ __('Disimpan sebagai titik awal grafik progresmu.') }}</p>
-                @include('onboarding._unit-toggle', ['field' => 'weight_unit', 'options' => ['kg', 'lbs']])
-                <p class="text-6xl font-bold tabular-nums"><span x-text="weightIn(a.weight_kg)"></span> <span class="text-2xl text-muted" x-text="a.weight_unit"></span></p>
-                <div class="mt-6">
-                    <template x-if="a.weight_unit === 'kg'">
-                        <div>@include('onboarding._ruler', ['min' => 35, 'max' => 200, 'step' => 0.5, 'value' => 'a.weight_kg', 'change' => 'a.weight_kg = v'])</div>
-                    </template>
-                    <template x-if="a.weight_unit === 'lbs'">
-                        <div>@include('onboarding._ruler', ['min' => 77, 'max' => 440, 'step' => 1, 'value' => 'Math.round(a.weight_kg * 2.20462)', 'change' => "setWeight('weight_kg', v)"])</div>
-                    </template>
+                <div class="mb-2 flex items-center justify-between px-1"><p class="flex items-center gap-1.5 text-[13px] font-medium text-muted"><x-icon name="scale" class="size-4" />{{ __('Berat') }}</p>@include('onboarding._units', ['field' => 'weight_unit', 'options' => ['kg', 'lbs']])</div>
+                <div class="card mb-6 p-4">
+                    @include('onboarding._stepper', ['field' => 'weight_kg', 'label' => __('Berat'), 'display' => 'weightIn(a.weight_kg)', 'input' => "setWeight('weight_kg', v)", 'unit' => 'a.weight_unit'])
                 </div>
-            </section>
-
-            {{-- 7 BMI --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'bmi'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Indeks massa tubuhmu') }}</h1>
-                <p class="mt-2 mb-6 text-muted">{{ __('BMI hanya gambaran kasar; massa otot ikut terhitung.') }}</p>
-                <div class="card p-6 text-center">
-                    <p class="text-sm font-semibold text-muted">BMI</p>
-                    <p class="text-6xl font-bold tabular-nums" :style="`color: ${bmiInfo.color}`" x-text="bmi.toFixed(1)"></p>
-                    <p class="mt-1 font-semibold" :style="`color: ${bmiInfo.color}`" x-text="bmiInfo.label"></p>
-                    <div class="relative mt-6 h-3 rounded-full" style="background: linear-gradient(90deg, #3B82F6 0 25%, #3E8E41 25% 50%, #E8912D 50% 75%, #D93B3B 75%)">
-                        <span class="absolute -top-1.5 size-6 -translate-x-1/2 rounded-full border-4 border-card shadow transition-all duration-500" :style="`left: ${bmiInfo.pos}%; background: ${bmiInfo.color}`"></span>
+                <div class="card p-4">
+                    <div class="flex items-baseline justify-between">
+                        <p class="flex items-center gap-1.5 text-[13px] font-medium text-muted"><x-icon name="scale" class="size-4" />BMI</p>
+                        <p><span class="text-xl font-semibold tabular-nums" x-text="bmi.toFixed(1)"></span> <span class="text-sm font-medium" :style="`color: ${bmiInfo.color}`" x-text="bmiInfo.label"></span></p>
                     </div>
-                    <div class="mt-2 grid grid-cols-4 text-[11px] text-muted"><span>&lt;18,5</span><span>18,5–25</span><span>25–30</span><span>30+</span></div>
-                    <p class="mt-6 text-sm text-muted">{{ __('Tinggi') }} <b class="text-ink" x-text="heightDisplay + (a.length_unit === 'cm' ? ' cm' : '')"></b> · {{ __('Berat') }} <b class="text-ink" x-text="weightIn(a.weight_kg) + ' ' + a.weight_unit"></b></p>
-                    <p class="mt-1 text-sm text-muted">{{ __('Berat sehat untuk tinggimu') }}: <b class="text-done" x-text="weightIn(healthyRange[0]) + '–' + weightIn(healthyRange[1]) + ' ' + a.weight_unit"></b></p>
+                    <div class="relative mt-3 grid h-1.5 grid-cols-4 gap-0.5" aria-hidden="true">
+                        <span class="rounded-l-full bg-primary/40"></span><span class="bg-done"></span><span class="bg-warn/70"></span><span class="rounded-r-full bg-danger/70"></span>
+                        <span class="absolute -top-1 size-3.5 -translate-x-1/2 rounded-full border-2 border-card bg-ink transition-[left] duration-300" :style="`left: ${bmiInfo.pos}%`"></span>
+                    </div>
+                    <p class="mt-3 text-sm text-muted">{{ __('Berat sehat untuk tinggimu') }}: <span class="font-medium text-ink" x-text="weightIn(healthyRange[0]) + '–' + weightIn(healthyRange[1]) + ' ' + a.weight_unit"></span></p>
                 </div>
             </section>
 
-            {{-- 8 Target (BMI-based suggestion, customizable) --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'target'" x-cloak class="text-center">
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Berapa target berat badanmu?') }}</h1>
-                <p class="mt-2 mb-4 text-muted">{{ __('Kami sarankan dari BMI-mu. Geser penggaris untuk menentukan sendiri.') }}</p>
-
-                <div class="mb-5 rounded-2xl p-4 text-left transition" :class="a.target_auto ? 'bg-primary-soft' : 'bg-card'">
-                    <div class="flex items-start gap-3">
-                        <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white"><x-icon name="sparkle" class="size-5" /></span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-sm text-muted">
-                                BMI <b class="text-ink" x-text="bmi.toFixed(1)"></b> · <span :style="`color: ${bmiInfo.color}`" class="font-semibold" x-text="bmiInfo.label"></span>
-                            </p>
-                            <p class="mt-0.5 font-bold">{{ __('Saran') }}: <span class="text-primary" x-text="weightIn(suggestedTarget) + ' ' + a.weight_unit"></span></p>
-                            <p class="mt-1 text-xs text-muted" x-text="bmi < 18.5 ? @js(__('Naik bertahap ke BMI 20, sedikit di atas batas bawah rentang sehat.'))
-                                : bmi > 24.9 ? @js(__('Turun ke batas atas rentang sehat (BMI 24,9).'))
-                                : a.goal === 'lose_fat' ? @js(__('BMI-mu sudah sehat; turun ±5% untuk membakar lemak.'))
-                                : a.goal === 'build_muscle' ? @js(__('BMI-mu sudah sehat; naik ±3% untuk ruang membangun otot.'))
-                                : @js(__('BMI-mu sudah sehat; pertahankan berat sekarang.'))"></p>
-                        </div>
-                    </div>
-                    <div class="mt-3 flex justify-end" x-show="!a.target_auto">
-                        <button type="button" class="btn-soft px-3 py-1.5 text-xs" @click="useSuggestion()">{{ __('Pakai saran') }}</button>
-                    </div>
+            {{-- 5 Target (BMI-based suggestion, customizable) --}}
+            <section {!! $enter !!} x-show="step === 'target'" x-cloak>
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Target berat badan') }}</h1>
+                <p class="mt-2 mb-6 text-muted">{{ __('Kami sarankan dari BMI-mu. Ubah kalau punya target sendiri.') }}</p>
+                <div class="card mb-3 p-4">
+                    @include('onboarding._stepper', ['field' => 'target', 'label' => __('Target berat'), 'display' => 'weightIn(a.target_weight_kg ?? a.weight_kg)', 'input' => 'setTargetDisplay(v)', 'unit' => 'a.weight_unit'])
+                    <p class="mt-4 text-center text-sm font-medium tabular-nums" :class="a.target_weight_kg < a.weight_kg ? 'text-done-ink' : 'text-muted'"
+                       x-text="(Math.abs(a.target_weight_kg - a.weight_kg) < 0.25 ? @js(__('Pertahankan')) : (a.target_weight_kg < a.weight_kg ? '−' : '+') + weightIn(Math.abs(a.target_weight_kg - a.weight_kg)) + ' ' + a.weight_unit) + ' · BMI ' + targetBmi.toFixed(1)"></p>
                 </div>
-
-                @include('onboarding._unit-toggle', ['field' => 'weight_unit', 'options' => ['kg', 'lbs']])
-                <p class="text-6xl font-bold tabular-nums"><span x-text="weightIn(a.target_weight_kg ?? a.weight_kg)"></span> <span class="text-2xl text-muted" x-text="a.weight_unit"></span></p>
-                <p class="mt-2 text-sm font-semibold" :class="a.target_weight_kg < a.weight_kg ? 'text-done' : 'text-primary'"
-                   x-text="(Math.abs(a.target_weight_kg - a.weight_kg) < 0.25 ? @js(__('Pertahankan')) : (a.target_weight_kg < a.weight_kg ? '−' : '+') + weightIn(Math.abs(a.target_weight_kg - a.weight_kg)) + ' ' + a.weight_unit) + ' · BMI ' + targetBmi.toFixed(1)"></p>
-                <p class="mt-1 text-xs font-semibold" :class="a.target_auto ? 'text-primary' : 'text-muted'" x-text="a.target_auto ? @js(__('Mengikuti saran')) : @js(__('Target custom'))"></p>
-                <div class="mt-5">
-                    <template x-if="a.weight_unit === 'kg'">
-                        <div>@include('onboarding._ruler', ['min' => 35, 'max' => 200, 'step' => 0.5, 'value' => '(a.target_weight_kg ?? a.weight_kg)', 'change' => 'setTarget(v)'])</div>
-                    </template>
-                    <template x-if="a.weight_unit === 'lbs'">
-                        <div>@include('onboarding._ruler', ['min' => 77, 'max' => 440, 'step' => 1, 'value' => 'Math.round((a.target_weight_kg ?? a.weight_kg) * 2.20462)', 'change' => 'setTarget(Math.round(v / 2.20462 * 10) / 10)'])</div>
-                    </template>
+                <div class="rounded-2xl px-4 py-3.5 ring-1 ring-line ring-inset">
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="flex items-center gap-1.5 text-sm"><x-icon name="sparkle" class="size-4 text-primary-ink" :duo="true" /><span class="text-muted">{{ __('Saran') }}</span> <span class="font-semibold tabular-nums" x-text="weightIn(suggestedTarget) + ' ' + a.weight_unit"></span></p>
+                        <span x-show="a.target_auto" class="text-xs font-medium text-primary-ink">{{ __('Dipakai') }}</span>
+                        <button type="button" x-show="!a.target_auto" class="btn-sm btn-ghost -my-1 text-primary-ink" @click="useSuggestion()">{{ __('Pakai saran') }}</button>
+                    </div>
+                    <p class="mt-1 text-[13px] text-muted" x-text="bmi < 18.5 ? @js(__('Naik bertahap ke BMI 20, sedikit di atas batas bawah rentang sehat.'))
+                        : bmi > 24.9 ? @js(__('Turun ke batas atas rentang sehat (BMI 24,9).'))
+                        : a.goal === 'lose_fat' ? @js(__('BMI-mu sudah sehat; turun ±5% untuk membakar lemak.'))
+                        : a.goal === 'build_muscle' ? @js(__('BMI-mu sudah sehat; naik ±3% untuk ruang membangun otot.'))
+                        : @js(__('BMI-mu sudah sehat; pertahankan berat sekarang.'))"></p>
                 </div>
             </section>
 
-            {{-- 9 Focus --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'focus'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Area mana yang ingin difokuskan?') }}</h1>
-                <p class="mt-2 mb-4 text-muted">{{ __('Pilih Seluruh tubuh untuk latihan seimbang, atau ketuk otot di gambar untuk area tertentu.') }}</p>
-                <div class="mb-4 flex flex-wrap justify-center gap-2">
+            {{-- 6 Focus --}}
+            <section {!! $enter !!} x-show="step === 'focus'" x-cloak>
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Area yang ingin difokuskan') }}</h1>
+                <p class="mt-2 mb-5 text-muted">{{ __('Pilih Seluruh tubuh untuk latihan seimbang, atau ketuk otot di gambar.') }}</p>
+                <div class="mb-4 flex flex-wrap gap-2">
                     @foreach ($focus as $value => $label)
-                        <button type="button" class="chip" :class="a.focus_areas.includes('{{ $value }}') && 'chip-active'" @click="toggleFocus('{{ $value }}')">
-                            @if ($value === 'full')<x-icon name="body" class="size-4" />@endif {{ $label }}
-                        </button>
+                        <button type="button" class="chip" :class="a.focus_areas.includes('{{ $value }}') && 'chip-active'" :aria-pressed="a.focus_areas.includes('{{ $value }}')" @click="toggleFocus('{{ $value }}')">{{ $label }}</button>
                     @endforeach
                 </div>
-                <div x-ref="map" x-effect="a.focus_areas.length; paintMap($refs.map)" @click="clickMap($event)" class="card mx-auto max-w-[300px] px-6 py-4">
+                <div x-ref="map" x-effect="a.focus_areas.length; paintMap($refs.map)" @click="clickMap($event)" class="card px-8 py-5">
                     <x-body-map :interactive="true" />
                 </div>
             </section>
 
-            {{-- 10 Equipment --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'equipment'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Peralatan apa yang tersedia?') }}</h1>
+            {{-- 7 Equipment --}}
+            <section {!! $enter !!} x-show="step === 'equipment'" x-cloak>
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Peralatan yang tersedia') }}</h1>
                 <p class="mt-2 mb-6 text-muted">{{ __('Plan hanya memakai gerakan yang bisa kamu lakukan.') }}</p>
-                <div class="space-y-3">
+                <div class="space-y-2">
                     @foreach (['gym' => ['building', __('Barbel, mesin, kabel, dumbbell')], 'dumbbell' => ['home', __('Dumbbell, kettlebell, band')], 'bodyweight' => ['body', __('Hanya berat badan')]] as $value => [$icon, $hint])
-                        @include('onboarding._option', ['icon' => $icon, 'label' => \App\Enums\EquipmentLevel::from($value)->label(), 'hint' => $hint, 'active' => "a.equipment_level === '$value'", 'click' => "a.equipment_level = '$value'; setTimeout(() => next(), 180)"])
+                        @include('onboarding._option', ['icon' => $icon, 'label' => \App\Enums\EquipmentLevel::from($value)->label(), 'hint' => $hint, 'active' => "a.equipment_level === '$value'", 'click' => "a.equipment_level = '$value'; $advance"])
                     @endforeach
                 </div>
             </section>
 
-            {{-- 11 Frequency --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'frequency'" x-cloak class="text-center">
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Berapa hari per minggu?') }}</h1>
-                <p class="mt-2 mb-6 text-muted">{{ __('Menentukan pembagian latihan (split).') }}</p>
-                <div class="relative mx-auto w-64">
-                    <svg viewBox="0 0 120 70" class="w-full">
-                        <path d="M10 62 A50 50 0 0 1 110 62" fill="none" stroke="var(--app-line)" stroke-width="10" stroke-linecap="round" />
-                        <path d="M10 62 A50 50 0 0 1 110 62" fill="none" stroke="var(--color-primary)" stroke-width="10" stroke-linecap="round"
-                              pathLength="100" stroke-dasharray="100" :stroke-dashoffset="100 - (a.days_per_week / 6) * 100" class="transition-[stroke-dashoffset] duration-300" />
-                    </svg>
-                    <div class="absolute inset-x-0 bottom-0 text-center">
-                        <p class="text-5xl font-bold" x-text="a.days_per_week"></p>
-                        <p class="text-sm font-semibold text-primary" x-text="frequencyLabel"></p>
-                    </div>
-                </div>
-                <input type="range" min="1" max="6" step="1" x-model.number="a.days_per_week" class="mt-8 w-full accent-primary" aria-label="{{ __('Hari per minggu') }}">
-                <div class="flex justify-between px-1 text-xs text-muted">@for ($d = 1; $d <= 6; $d++)<span>{{ $d }}</span>@endfor</div>
-            </section>
-
-            {{-- 12 Days --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'days'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Hari apa saja kamu latihan?') }}</h1>
-                <p class="mt-2 mb-6 text-muted">{{ __('Pilih') }} <b x-text="a.days_per_week"></b> {{ __('hari. Beri jeda untuk pemulihan.') }}</p>
+            {{-- 8 Schedule: days (= frequency) + session length --}}
+            <section {!! $enter !!} x-show="step === 'schedule'" x-cloak>
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Jadwal latihan') }}</h1>
+                <p class="mt-2 mb-6 text-muted">{{ __('Jumlah hari menentukan pembagian latihan (split).') }}</p>
+                <p class="section-title flex items-center gap-1.5"><x-icon name="calendar" class="size-4" />{{ __('Hari latihan') }}</p>
                 <div class="grid grid-cols-7 gap-1.5">
                     @foreach ($days as $value => $label)
-                        <button type="button" class="aspect-square rounded-2xl text-sm font-bold transition" :class="a.training_days.includes({{ $value }}) ? 'bg-primary text-white' : 'bg-card'" @click="toggleDay({{ $value }})">{{ $label }}</button>
+                        <button type="button" class="h-12 rounded-xl text-sm font-medium transition-colors disabled:opacity-40" :class="a.training_days.includes({{ $value }}) ? 'bg-primary text-white' : 'bg-card ring-1 ring-line ring-inset'"
+                                :aria-pressed="a.training_days.includes({{ $value }})" :disabled="maxDaysReached && !a.training_days.includes({{ $value }})" @click="toggleDay({{ $value }})">{{ $label }}</button>
                     @endforeach
                 </div>
-                <p class="mt-4 text-center text-sm" :class="valid ? 'text-done' : 'text-muted'">
-                    <span x-text="a.training_days.length"></span>/<span x-text="a.days_per_week"></span> {{ __('hari dipilih') }}
+                <p class="mt-2 mb-8 px-1 text-sm text-muted">
+                    <span class="font-medium text-ink" x-text="a.training_days.length"></span> {{ __('hari per minggu') }}
+                    <span x-show="maxDaysReached">· {{ __('maksimal 6, sisakan satu hari istirahat') }}</span>
                 </p>
-            </section>
-
-            {{-- 13 Duration --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'duration'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Berapa lama tiap sesi?') }}</h1>
-                <p class="mt-2 mb-6 text-muted">{{ __('Menentukan jumlah gerakan per hari.') }}</p>
-                <div class="grid grid-cols-2 gap-3">
-                    @foreach ([30 => __('4 gerakan'), 45 => __('5 gerakan'), 60 => __('6 gerakan'), 90 => __('7 gerakan')] as $value => $hint)
-                        <button type="button" class="option-card flex-col items-start gap-1 p-5" :class="a.session_minutes === {{ $value }} && 'option-card-active'" @click="a.session_minutes = {{ $value }}; setTimeout(() => next(), 180)">
-                            <span class="text-3xl font-bold">{{ $value }}</span><span class="text-sm text-muted">{{ __('menit') }} · {{ $hint }}</span>
+                <p class="section-title flex items-center gap-1.5"><x-icon name="clock" class="size-4" />{{ __('Durasi per sesi') }}</p>
+                <div class="segmented h-14" role="radiogroup" aria-label="{{ __('Durasi per sesi') }}">
+                    @foreach ([30 => 4, 45 => 5, 60 => 6, 90 => 7] as $value => $n)
+                        <button type="button" role="radio" class="seg h-[52px] flex-col gap-0 leading-tight" :class="a.session_minutes === {{ $value }} && 'seg-active'" :aria-checked="a.session_minutes === {{ $value }}" @click="a.session_minutes = {{ $value }}">
+                            <span class="text-[15px] font-semibold text-ink">{{ $value }} {{ __('mnt') }}</span><span class="text-[11px]">{{ __(':n gerakan', ['n' => $n]) }}</span>
                         </button>
                     @endforeach
                 </div>
             </section>
 
-            {{-- 14 1RM --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'onerm'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Seberapa kuat kamu sekarang?') }}</h1>
-                <p class="mt-2 mb-5 text-muted">{{ __('Isi beban & repetisi terbaikmu. Kami hitung estimasi 1RM (Epley) untuk beban awal.') }}</p>
-                <label class="option-card mb-4" :class="a.beginner && 'option-card-active'">
-                    <input type="checkbox" class="size-5 accent-primary" x-model="a.beginner">
-                    <span><span class="block font-semibold">{{ __('Saya pemula / belum tahu') }}</span><span class="block text-sm text-muted">{{ __('Beban awal dikosongkan, isi saat latihan pertama.') }}</span></span>
+            {{-- 9 Strength (1RM) --}}
+            <section {!! $enter !!} x-show="step === 'strength'" x-cloak>
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Seberapa kuat kamu sekarang?') }}</h1>
+                <p class="mt-2 mb-6 text-muted">{{ __('Isi beban dan repetisi terbaikmu. Kami hitung estimasi 1RM (Epley) untuk beban awal.') }}</p>
+                <label class="choice mb-5 cursor-pointer" :class="a.beginner && 'choice-active'">
+                    <input type="checkbox" class="size-5 shrink-0 accent-[var(--app-primary)]" x-model="a.beginner">
+                    <span><span class="block font-medium">{{ __('Saya pemula / belum tahu') }}</span><span class="block text-sm text-muted">{{ __('Beban awal dikosongkan, isi saat latihan pertama.') }}</span></span>
                 </label>
-                <div class="space-y-3" x-show="!a.beginner" x-transition.opacity>
+                <div class="list-group" x-show="!a.beginner">
+                    <div class="grid grid-cols-[1fr_5rem_4rem] gap-2 px-4 py-2 text-xs text-muted">
+                        <span>{{ __('Gerakan') }}</span><span class="text-center" x-text="@js(__('Beban')) + ' (' + a.weight_unit + ')'"></span><span class="text-center">{{ __('Reps') }}</span>
+                    </div>
                     @foreach (['bench' => __('Bench press'), 'squat' => __('Squat'), 'deadlift' => __('Deadlift')] as $lift => $label)
-                        <div class="card p-4">
-                            <div class="mb-3 flex items-center justify-between"><p class="font-semibold">{{ $label }}</p><p class="text-sm text-muted">1RM ≈ <b class="text-primary" x-text="oneRmDisplay('{{ $lift }}')"></b></p></div>
-                            <div class="grid grid-cols-2 gap-3">
-                                <label class="text-xs font-medium text-muted"><span x-text="@js(__('Beban')) + ' (' + a.weight_unit + ')'"></span>
-                                    <input type="number" inputmode="decimal" min="0" step="0.5" class="num-input mt-1" x-model.number="a.lifts.{{ $lift }}.weight" placeholder="—"></label>
-                                <label class="text-xs font-medium text-muted">{{ __('Repetisi') }}
-                                    <input type="number" inputmode="numeric" min="1" max="30" class="num-input mt-1" x-model.number="a.lifts.{{ $lift }}.reps"></label>
-                            </div>
+                        <div class="grid grid-cols-[1fr_5rem_4rem] items-center gap-2 px-4 py-2.5">
+                            <div class="min-w-0"><p class="font-medium">{{ $label }}</p><p class="text-xs text-muted tabular-nums">1RM ≈ <span x-text="oneRmDisplay('{{ $lift }}')"></span></p></div>
+                            <input type="number" inputmode="decimal" min="0" step="0.5" class="num-input" x-model.number="a.lifts.{{ $lift }}.weight" placeholder="—" aria-label="{{ $label }} {{ __('beban') }}">
+                            <input type="number" inputmode="numeric" min="1" max="30" class="num-input" x-model.number="a.lifts.{{ $lift }}.reps" aria-label="{{ $label }} reps">
                         </div>
                     @endforeach
                 </div>
             </section>
 
-            {{-- 15 Limitations --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'limitations'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Ada keluhan atau cedera?') }}</h1>
-                <p class="mt-2 mb-6 text-muted">{{ __('Gerakan yang membebani area ini kami hindari.') }}</p>
-                <div class="space-y-3">
-                    @foreach (['knee' => ['alert', __('Lutut')], 'lower_back' => ['alert', __('Punggung bawah')], 'shoulder' => ['alert', __('Bahu')]] as $value => [$icon, $label])
-                        @include('onboarding._option', ['icon' => $icon, 'label' => $label, 'active' => "a.limitations.includes('$value')", 'click' => "toggle('limitations', '$value')"])
+            {{-- 10 Limitations + motivation --}}
+            <section {!! $enter !!} x-show="step === 'limits'" x-cloak>
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Hal yang perlu kami tahu') }}</h1>
+                <p class="mt-2 mb-6 text-muted">{{ __('Gerakan yang membebani area bermasalah kami hindari.') }}</p>
+                <p class="section-title flex items-center gap-1.5"><x-icon name="shield" class="size-4" />{{ __('Keluhan atau cedera') }}</p>
+                <div class="mb-8 flex flex-wrap gap-2">
+                    <button type="button" class="chip" :class="a.limitations.length === 0 && 'chip-active'" :aria-pressed="a.limitations.length === 0" @click="a.limitations = []">{{ __('Tidak ada') }}</button>
+                    @foreach (['knee' => __('Lutut'), 'lower_back' => __('Punggung bawah'), 'shoulder' => __('Bahu')] as $value => $label)
+                        <button type="button" class="chip" :class="a.limitations.includes('{{ $value }}') && 'chip-active'" :aria-pressed="a.limitations.includes('{{ $value }}')" @click="toggle('limitations', '{{ $value }}')">{{ $label }}</button>
                     @endforeach
-                    @include('onboarding._option', ['icon' => 'check', 'label' => __('Tidak ada'), 'active' => 'a.limitations.length === 0', 'click' => 'a.limitations = []'])
                 </div>
-            </section>
-
-            {{-- 16 Motivation --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'motivation'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Apa yang memotivasimu?') }}</h1>
-                <p class="mt-2 mb-6 text-muted">{{ __('Pilih sebanyak yang kamu mau.') }}</p>
+                <p class="section-title flex items-center gap-1.5"><x-icon name="heart" class="size-4" />{{ __('Motivasi (opsional)') }}</p>
                 <div class="flex flex-wrap gap-2">
                     @foreach (['look_better' => __('Tampil lebih baik'), 'health' => __('Kesehatan'), 'strength' => __('Lebih kuat'), 'confidence' => __('Percaya diri'), 'energy' => __('Lebih berenergi'), 'sport' => __('Performa olahraga')] as $value => $label)
-                        <button type="button" class="chip px-4 py-3 text-base" :class="a.motivations.includes('{{ $value }}') && 'chip-active'" @click="toggle('motivations', '{{ $value }}')">{{ $label }}</button>
+                        <button type="button" class="chip" :class="a.motivations.includes('{{ $value }}') && 'chip-active'" :aria-pressed="a.motivations.includes('{{ $value }}')" @click="toggle('motivations', '{{ $value }}')">{{ $label }}</button>
                     @endforeach
                 </div>
             </section>
 
-            {{-- 17 Summary --}}
-            <section x-transition:enter="transition duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]" x-transition:enter-start="opacity-0 translate-x-6" x-show="step === 'summary'" x-cloak>
-                <h1 class="text-[28px] leading-tight font-bold">{{ __('Cek sekali lagi') }}</h1>
+            {{-- 11 Summary --}}
+            <section {!! $enter !!} x-show="step === 'summary'" x-cloak>
+                <h1 class="text-[26px] leading-8 font-semibold">{{ __('Cek sekali lagi') }}</h1>
                 <p class="mt-2 mb-6 text-muted">{{ __('Ketuk baris untuk mengubah.') }}</p>
-                <dl class="card divide-y divide-line">
-                    @php
-                        $rows = [
-                            'goal' => [__('Tujuan'), "{build_muscle: '".\App\Enums\Goal::BuildMuscle->label()."', lose_fat: '".\App\Enums\Goal::LoseFat->label()."', get_stronger: '".\App\Enums\Goal::GetStronger->label()."', stay_fit: '".\App\Enums\Goal::StayFit->label()."'}[a.goal]"],
-                            'experience' => [__('Pengalaman'), "{beginner: '".\App\Enums\Experience::Beginner->label()."', intermediate: '".\App\Enums\Experience::Intermediate->label()."', advanced: '".\App\Enums\Experience::Advanced->label()."'}[a.experience]"],
-                            'height' => [__('Tinggi / berat'), "heightDisplay + (a.length_unit === 'cm' ? ' cm' : '') + ' · ' + weightIn(a.weight_kg) + ' ' + a.weight_unit"],
-                            'target' => [__('Target berat'), "weightIn(a.target_weight_kg ?? a.weight_kg) + ' ' + a.weight_unit"],
-                            'focus' => [__('Fokus'), "a.focus_areas.length ? a.focus_areas.map(f => (".json_encode($focus).")[f]).join(', ') : '".__('Seimbang')."'"],
-                            'equipment' => [__('Peralatan'), "{gym: '".\App\Enums\EquipmentLevel::Gym->label()."', dumbbell: '".\App\Enums\EquipmentLevel::Dumbbell->label()."', bodyweight: '".\App\Enums\EquipmentLevel::Bodyweight->label()."'}[a.equipment_level]"],
-                            'frequency' => [__('Jadwal'), "a.days_per_week + ' ".__('hari')." × ' + a.session_minutes + ' ".__('mnt')."'"],
-                            'onerm' => [__('1RM'), "a.beginner ? '".__('Pemula')."' : ['bench','squat','deadlift'].map(l => oneRmDisplay(l)).join(' · ')"],
-                        ];
-                    @endphp
+                @php
+                    $rows = [
+                        'goal' => [__('Tujuan'), "{build_muscle: '".\App\Enums\Goal::BuildMuscle->label()."', lose_fat: '".\App\Enums\Goal::LoseFat->label()."', get_stronger: '".\App\Enums\Goal::GetStronger->label()."', stay_fit: '".\App\Enums\Goal::StayFit->label()."'}[a.goal]"],
+                        'experience' => [__('Pengalaman'), "{beginner: '".\App\Enums\Experience::Beginner->label()."', intermediate: '".\App\Enums\Experience::Intermediate->label()."', advanced: '".\App\Enums\Experience::Advanced->label()."'}[a.experience]"],
+                        'body' => [__('Tinggi / berat'), "heightDisplay + (a.length_unit === 'cm' ? ' cm' : '') + ' · ' + weightIn(a.weight_kg) + ' ' + a.weight_unit"],
+                        'target' => [__('Target berat'), "weightIn(a.target_weight_kg ?? a.weight_kg) + ' ' + a.weight_unit"],
+                        'focus' => [__('Fokus'), "a.focus_areas.length ? a.focus_areas.map(f => (".json_encode($focus).")[f]).join(', ') : '".__('Seimbang')."'"],
+                        'equipment' => [__('Peralatan'), "{gym: '".\App\Enums\EquipmentLevel::Gym->label()."', dumbbell: '".\App\Enums\EquipmentLevel::Dumbbell->label()."', bodyweight: '".\App\Enums\EquipmentLevel::Bodyweight->label()."'}[a.equipment_level]"],
+                        'schedule' => [__('Jadwal'), "a.training_days.length + ' ".__('hari')." × ' + a.session_minutes + ' ".__('mnt')."'"],
+                        'strength' => [__('1RM'), "a.beginner ? '".__('Pemula')."' : ['bench','squat','deadlift'].map(l => oneRmDisplay(l)).join(' · ')"],
+                    ];
+                @endphp
+                <dl class="list-group">
                     @foreach ($rows as $stepKey => [$label, $expr])
-                        <button type="button" class="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left" @click="goTo('{{ $stepKey }}')">
+                        <button type="button" class="list-row justify-between gap-4" @click="goTo('{{ $stepKey }}')">
                             <dt class="text-muted">{{ $label }}</dt>
-                            <dd class="truncate text-right font-semibold" x-text="{{ $expr }}"></dd>
+                            <dd class="flex min-w-0 items-center gap-1 font-medium"><span class="truncate" x-text="{{ $expr }}"></span><x-icon name="chevron-right" class="size-4 shrink-0 text-muted" /></dd>
                         </button>
                     @endforeach
                 </dl>
             </section>
         </div>
 
-        <footer class="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] bg-gradient-to-t from-surface via-surface to-transparent px-5 pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-            <button type="button" class="btn-primary w-full py-4" :disabled="!valid" @click="next()"
-                    x-text="i === steps.length - 1 ? @js(__('BUAT PLAN SAYA')) : @js(__('LANJUT'))"></button>
+        <footer class="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] border-t border-line bg-surface px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <button type="button" class="btn-primary w-full" :disabled="!valid" @click="next()"
+                    x-text="i === steps.length - 1 ? @js(__('Buat plan saya')) : @js(__('Lanjut'))"></button>
         </footer>
     </div>
 </div>

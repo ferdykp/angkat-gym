@@ -25,7 +25,8 @@ export async function api(url, { method = 'GET', body, signal, keepalive } = {})
     return data;
 }
 
-export const toast = (msg) => window.dispatchEvent(new CustomEvent('toast', { detail: msg }));
+/** Toast with an optional leading icon: 'trophy' | 'check' | 'alert' | 'wifi-off' (see partials/toast). */
+export const toast = (msg, icon = null) => window.dispatchEvent(new CustomEvent('toast', { detail: { msg, icon } }));
 
 export const uuid = () =>
     crypto.randomUUID?.() ??

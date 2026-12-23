@@ -5,10 +5,10 @@
         <form method="POST" action="{{ route('password.email') }}" class="space-y-4">
             @csrf
             <x-input name="email" type="email" placeholder="nama@email.com" :label="__('Email')" required autofocus autocomplete="email" />
-            <button type="submit" class="btn-primary mt-2 w-full">{{ __('KIRIM LINK') }}</button>
+            <button type="submit" class="btn-primary w-full">{{ __('Kirim link') }}</button>
         </form>
         <x-slot:footer>
-            <a href="{{ route('login') }}" class="font-semibold text-primary">{{ __('Kembali ke halaman masuk') }}</a>
+            <a href="{{ route('login') }}" class="font-medium text-primary-ink">{{ __('Kembali ke halaman masuk') }}</a>
         </x-slot:footer>
     </x-auth-card>
 @endsection

@@ -1,9 +1,10 @@
-import { api, e1rm, toast } from '../lib/api';
-import { bmi, healthyRange, suggestTargetWeight } from '../lib/body';
+import { api, e1rm, toast } from '../lib/api.js';
+import { bmi, healthyRange, suggestTargetWeight } from '../lib/body.js';
 
-export const STEPS = ['gender', 'goal', 'experience', 'age', 'height', 'weight', 'bmi', 'target', 'focus', 'equipment', 'frequency', 'days', 'duration', 'onerm', 'limitations', 'motivation', 'summary'];
-const DAY_PRESETS = { 1: [3], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] };
+export const STEPS = ['goal', 'experience', 'about', 'body', 'target', 'focus', 'equipment', 'schedule', 'strength', 'limits', 'summary'];
 const LBS = 2.20462;
+const MAX_DAYS = 6;
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
 const defaults = () => ({
     gender: null,
@@ -27,14 +28,14 @@ const defaults = () => ({
     length_unit: 'cm',
 });
 
-/** 17-step onboarding. Answers live in localStorage until the single final POST. */
+/** 11-step onboarding (docs/DESIGN.md). Answers live in localStorage until the single final POST. */
 export default () => ({
     steps: STEPS,
     i: 0,
     a: defaults(),
     phase: 'form', // form | loading
     percent: 0,
-    _key: `angkat:onboarding:${window.Angkat.user}`,
+    _key: `angkat:onboarding:v2:${window.Angkat.user}`,
 
     init() {
         try {
@@ -49,7 +50,6 @@ export default () => ({
             this.store();
             scrollTo({ top: 0 });
         });
-        this.$watch('a.days_per_week', (n) => (this.a.training_days = DAY_PRESETS[n] ?? []));
         this.$watch('step', (step) => step === 'target' && this.a.target_auto && this.useSuggestion());
         if (this.step === 'target' && this.a.target_auto) this.useSuggestion();
     },
@@ -70,9 +70,9 @@ export default () => ({
             gender: !!a.gender,
             goal: !!a.goal,
             experience: !!a.experience,
+            about: !!a.gender,
             equipment: !!a.equipment_level,
-            duration: !!a.session_minutes,
-            days: a.training_days.length === a.days_per_week,
+            schedule: a.training_days.length > 0 && !!a.session_minutes,
         }[this.step] ?? true;
     },
 
@@ -93,9 +93,16 @@ export default () => ({
         const idx = arr.indexOf(value);
         idx >= 0 ? arr.splice(idx, 1) : arr.push(value);
     },
+    /** The number of picked days is the weekly frequency (max 6: one rest day). */
     toggleDay(day) {
+        const days = this.a.training_days;
+        if (!days.includes(day) && days.length >= MAX_DAYS) return;
         this.toggle('training_days', day);
-        this.a.training_days.sort();
+        days.sort();
+        this.a.days_per_week = Math.max(1, days.length);
+    },
+    get maxDaysReached() {
+        return this.a.training_days.length >= MAX_DAYS;
     },
 
     // ----- units -----
@@ -108,7 +115,25 @@ export default () => ({
         return this.a.weight_unit === 'kg' ? Math.round(kg * 10) / 10 : Math.round(kg * LBS);
     },
     setWeight(field, display) {
-        this.a[field] = this.a.weight_unit === 'kg' ? display : Math.round((display / LBS) * 10) / 10;
+        const kg = this.a.weight_unit === 'kg' ? Number(display) : Math.round((display / LBS) * 10) / 10;
+        if (!Number.isFinite(kg) || kg <= 0) return;
+        this.a[field] = clamp(Math.round(kg * 2) / 2, 35, 250);
+    },
+    /** Stepper buttons: one display step (0.5 kg / 1 lbs, 1 cm / 1 in, 1 year). */
+    bump(field, dir) {
+        const a = this.a;
+        if (field === 'birth_year') a.birth_year = clamp(a.birth_year + dir, 1940, new Date().getFullYear() - 12);
+        if (field === 'height_cm') a.height_cm = clamp(Math.round(a.height_cm + dir * (a.length_unit === 'cm' ? 1 : 2.54)), 120, 220);
+        if (field === 'weight_kg') this.setWeight('weight_kg', this.weightIn(a.weight_kg) + dir * (a.weight_unit === 'kg' ? 0.5 : 1));
+        if (field === 'target') this.setTarget(clamp(Math.round(((a.target_weight_kg ?? a.weight_kg) + dir * (a.weight_unit === 'kg' ? 0.5 : 1 / LBS)) * 2) / 2, 35, 250));
+    },
+    setHeight(cm) {
+        const v = Number(cm);
+        if (Number.isFinite(v) && v > 0) this.a.height_cm = clamp(Math.round(v), 120, 220);
+    },
+    setBirthYear(y) {
+        const v = Number(y);
+        if (Number.isInteger(v)) this.a.birth_year = clamp(v, 1940, new Date().getFullYear() - 12);
     },
 
     // ----- derived -----
@@ -133,17 +158,17 @@ export default () => ({
         this.a.target_weight_kg = kg;
         this.a.target_auto = Math.abs(kg - this.suggestedTarget) < 0.5;
     },
+    setTargetDisplay(display) {
+        const kg = this.a.weight_unit === 'kg' ? Number(display) : Number(display) / LBS;
+        if (Number.isFinite(kg) && kg > 0) this.setTarget(clamp(Math.round(kg * 2) / 2, 35, 250));
+    },
     get bmiInfo() {
         const b = this.bmi;
         const i18n = window.Angkat.i18n;
-        if (b < 18.5) return { label: i18n.bmiUnder, color: '#3B82F6', pos: Math.max(2, ((b - 14) / 4.5) * 25) };
-        if (b < 25) return { label: i18n.bmiNormal, color: '#3E8E41', pos: 25 + ((b - 18.5) / 6.5) * 25 };
-        if (b < 30) return { label: i18n.bmiOver, color: '#E8912D', pos: 50 + ((b - 25) / 5) * 25 };
-        return { label: i18n.bmiObese, color: '#D93B3B', pos: Math.min(98, 75 + ((b - 30) / 10) * 25) };
-    },
-    get frequencyLabel() {
-        const i18n = window.Angkat.i18n;
-        return this.a.days_per_week <= 2 ? i18n.freqLight : this.a.days_per_week <= 4 ? i18n.freqBalanced : i18n.freqIntense;
+        if (b < 18.5) return { label: i18n.bmiUnder, color: 'var(--color-primary-ink)', pos: Math.max(2, ((b - 14) / 4.5) * 25) };
+        if (b < 25) return { label: i18n.bmiNormal, color: 'var(--color-done-ink)', pos: 25 + ((b - 18.5) / 6.5) * 25 };
+        if (b < 30) return { label: i18n.bmiOver, color: 'var(--color-warn)', pos: 50 + ((b - 25) / 5) * 25 };
+        return { label: i18n.bmiObese, color: 'var(--color-danger)', pos: Math.min(98, 75 + ((b - 30) / 10) * 25) };
     },
     oneRm(lift) {
         const l = this.a.lifts[lift];

@@ -13,24 +13,24 @@ export default (config) => ({
     instance: null,
     async init() {
         const Chart = await loadChart();
-        const primary = css('--color-primary') || '#3B4BD8';
+        const primary = css('--app-primary') || '#3B4BD8';
         const muted = css('--app-muted');
         const line = css('--app-line');
         Chart.defaults.font.family = 'Outfit, system-ui, sans-serif';
         Chart.defaults.color = muted;
 
-        const palette = [primary, '#3E8E41', '#E8912D', '#D93B3B'];
+        const palette = [primary, css('--app-done'), css('--app-warn'), css('--app-danger')];
         const datasets = config.datasets.map((d, i) => {
             const color = d.color || palette[i % palette.length];
             return {
                 borderColor: color,
-                backgroundColor: config.type === 'bar' ? color : color + '22',
+                backgroundColor: config.type === 'bar' ? color : color + '1A',
                 pointBackgroundColor: color,
-                borderWidth: 2.5,
+                borderWidth: 2,
                 pointRadius: config.labels.length > 20 ? 0 : 3,
-                tension: 0.35,
+                tension: 0.3,
                 fill: config.type === 'line' && i === 0,
-                borderRadius: 6,
+                borderRadius: 4,
                 maxBarThickness: 28,
                 segment: d.dashedFrom !== undefined ? { borderDash: (ctx) => (ctx.p0DataIndex >= d.dashedFrom ? [6, 6] : undefined) } : undefined,
                 ...d,
@@ -45,7 +45,7 @@ export default (config) => ({
                 responsive: true,
                 maintainAspectRatio: false,
                 interaction: { intersect: false, mode: 'index' },
-                plugins: { legend: { display: false }, tooltip: { padding: 10, cornerRadius: 10 } },
+                plugins: { legend: { display: false }, tooltip: { padding: 8, cornerRadius: 8, displayColors: false } },
                 scales: {
                     x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
                     y: { grid: { color: line }, border: { display: false }, beginAtZero: config.type === 'bar', ticks: { maxTicksLimit: 5 } },

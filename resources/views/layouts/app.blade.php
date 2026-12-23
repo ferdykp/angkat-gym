@@ -7,7 +7,7 @@
     <div class="nav-bar" aria-hidden="true"></div>
     <div class="mx-auto flex min-h-dvh max-w-[480px] flex-col">
         @include('partials.status-bar')
-        <main class="rise flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-32">
+        <main class="flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
             @yield('content')
         </main>
         @include('partials.bottom-nav')

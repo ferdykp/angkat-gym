@@ -42,7 +42,7 @@ export function flush() {
                 // 4xx other than auth/CSRF/rate-limit will not succeed by retrying: keep it, flag it, tell the user.
                 if (e.status >= 400 && e.status < 500 && ![401, 408, 419, 429].includes(e.status)) {
                     await db.outbox.update(item.uuid, { failed: e.status, error: e.data?.message ?? null });
-                    toast(window.Angkat?.i18n?.syncFailed ?? e.data?.message ?? 'Sync failed');
+                    toast(window.Angkat?.i18n?.syncFailed ?? e.data?.message ?? 'Sync failed', 'alert');
                     console.warn('Workout sync rejected', item.uuid, e.status, JSON.stringify(e.data));
                 } else break; // offline or server error: retry later, keep order
             }

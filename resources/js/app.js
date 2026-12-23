@@ -4,7 +4,6 @@ import chart from './components/chart';
 import exerciseBrowser from './components/exerciseBrowser';
 import onboarding from './components/onboarding';
 import routineBuilder from './components/routineBuilder';
-import ruler from './components/ruler';
 import syncStatus from './components/syncStatus';
 import workoutSession from './components/workoutSession';
 import { pendingDelete, startAutoSync } from './lib/sync';
@@ -23,7 +22,6 @@ Alpine.data('exerciseBrowser', exerciseBrowser);
 Alpine.data('installPrompt', installPrompt);
 Alpine.data('onboarding', onboarding);
 Alpine.data('routineBuilder', routineBuilder);
-Alpine.data('ruler', ruler);
 Alpine.data('syncStatus', syncStatus);
 Alpine.data('workoutSession', workoutSession);
 

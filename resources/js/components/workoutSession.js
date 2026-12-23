@@ -192,7 +192,7 @@ export default ({ showGuide = false } = {}) => ({
         if (!had) return;
         set.pr = true;
         this.buzz([60, 40, 60, 40, 120]);
-        toast(`🏆 ${t('newRecord')}: ${e.exercise?.name ?? ''} · ${fmtNum(toDisplay(set.weight_kg))} ${this.unit} × ${set.reps}`);
+        toast(`${t('newRecord')}: ${e.exercise?.name ?? ''} · ${fmtNum(toDisplay(set.weight_kg))} ${this.unit} × ${set.reps}`, 'trophy');
     },
     afterComplete(e) {
         const idx = this.s.exercises.indexOf(e);
@@ -209,11 +209,11 @@ export default ({ showGuide = false } = {}) => ({
             if (next) this.openKey = next.key;
         }
         if (this.firstIncomplete()) this.startRest(e.rest_seconds);
-        else toast(t('allDone'));
+        else toast(t('allDone'), 'check');
     },
     logNext() {
         const e = this.s.exercises[this.openIndex] && !this.isDone(this.s.exercises[this.openIndex]) ? this.s.exercises[this.openIndex] : this.firstIncomplete();
-        if (!e) return toast(t('allDone'));
+        if (!e) return toast(t('allDone'), 'check');
         this.openKey = e.key;
         this.toggleSet(e, this.nextSetIndex(e));
     },
@@ -448,7 +448,7 @@ export default ({ showGuide = false } = {}) => ({
 
     // ---------- finish ----------
     requestFinish() {
-        if (!this.totals.done) return toast(t('noSetsDone'));
+        if (!this.totals.done) return toast(t('noSetsDone'), 'alert');
         this.sheet = 'finish';
     },
     async finish() {

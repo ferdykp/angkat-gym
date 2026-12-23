@@ -6,74 +6,70 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Tokens: docs/DESIGN.md. Colors are functional only (action, done, record, danger). */
 @theme {
     --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --color-done: #3E8E41;
-    --color-warn: #F59E0B;
-    --color-danger: #E5484D;
-    --color-violet: #7C5CFF;
-    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Semantic colors swap in dark mode, so views rarely need dark: variants. */
 @theme inline {
     --color-primary: var(--app-primary);
-    --color-primary-dark: var(--app-primary-dark);
+    --color-primary-ink: var(--app-primary-ink);
     --color-primary-soft: var(--app-primary-soft);
+    --color-done: var(--app-done);
+    --color-done-ink: var(--app-done-ink);
     --color-done-soft: var(--app-done-soft);
+    --color-warn: var(--app-warn);
+    --color-danger: var(--app-danger);
     --color-surface: var(--app-surface);
     --color-card: var(--app-card);
-    --color-elevated: var(--app-elevated);
+    --color-field: var(--app-field);
     --color-ink: var(--app-ink);
     --color-muted: var(--app-muted);
     --color-line: var(--app-line);
-    --color-field: var(--app-field);
 }
 
 :root {
     --app-primary: #3B4BD8;
-    --app-primary-dark: #2F3CB0;
-    --app-primary-soft: #E9EBFC;
-    --app-done-soft: #E6F3E7;
+    --app-primary-ink: #3B4BD8;
+    --app-primary-soft: #ECEEFC;
+    --app-done: #3E8E41;
+    --app-done-ink: #2F7A33;
+    --app-done-soft: #E8F3E8;
+    --app-warn: #A15C00;
+    --app-danger: #D93B3B;
     --app-surface: #F2F2F7;
     --app-card: #FFFFFF;
-    --app-elevated: #FFFFFF;
-    --app-ink: #0D0F1C;
-    --app-muted: #6B7084;
-    --app-line: #E7E8EF;
-    --app-field: #F2F3F7;
-    --app-grad: linear-gradient(135deg, #3B4BD8 0%, #5B4FE6 55%, #7C5CFF 100%);
-    --app-glow: 0 12px 30px -12px rgb(59 75 216 / 0.65);
-    --app-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px -12px rgb(16 24 40 / 0.12);
+    --app-field: #E9EAEF;
+    --app-ink: #14161C;
+    --app-muted: #62666F;
+    --app-line: #E3E4EA;
     /* Body map */
-    --app-glass-ring: rgb(15 23 42 / 0.07);
-    --map-skin: #E4E6EE;
-    --map-muscle: #C7CBD8;
-    --map-detail: #D6D9E3;
+    --map-skin: #E6E7EC;
+    --map-muscle: #CDD0D9;
+    --map-detail: #D9DBE2;
     --map-gap: var(--app-card);
     color-scheme: light;
 }
 
 .dark {
-    --app-primary: #5B6CFF;
-    --app-primary-dark: #4A59E8;
-    --app-primary-soft: rgb(91 108 255 / 0.16);
-    --app-done-soft: rgb(62 142 65 / 0.18);
-    --app-surface: #07080C;
-    --app-card: #12141B;
-    --app-elevated: #1A1D27;
-    --app-ink: #F4F5FA;
-    --app-muted: #8D92A6;
-    --app-line: #232633;
-    --app-field: #1B1E29;
-    --app-grad: linear-gradient(135deg, #4656F0 0%, #6550F5 55%, #8A6BFF 100%);
-    --app-glow: 0 14px 34px -14px rgb(91 108 255 / 0.8);
-    --app-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 30px -18px rgb(0 0 0 / 0.9);
-    --app-glass-ring: rgb(255 255 255 / 0.07);
-    --map-skin: #1F222D;
-    --map-muscle: #3A3E4F;
-    --map-detail: #2B2F3C;
+    --app-primary: #4C5BE3;
+    --app-primary-ink: #8B96F5;
+    --app-primary-soft: rgb(76 91 227 / 0.18);
+    --app-done-ink: #5DB861;
+    --app-done-soft: rgb(62 142 65 / 0.2);
+    --app-warn: #E0A030;
+    --app-danger: #EF5B5B;
+    --app-surface: #0E0F12;
+    --app-card: #18191D;
+    --app-field: #232429;
+    --app-ink: #F2F3F5;
+    --app-muted: #8E929C;
+    --app-line: #2A2C32;
+    --map-skin: #222328;
+    --map-muscle: #3A3C44;
+    --map-detail: #2C2E34;
     color-scheme: dark;
 }
 
@@ -86,58 +82,43 @@ html {
     text-rendering: optimizeLegibility;
 }
 
-h1, h2, h3 {
-    letter-spacing: -0.02em;
+:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: 2px;
 }
 
-/* ---------- Page transitions (View Transitions API; no JS, ignored by older browsers) ---------- */
+/* ---------- Page transitions (View Transitions API; ignored by older browsers) ---------- */
 @view-transition {
     navigation: auto;
 }
 
 ::view-transition-old(root) {
-    animation: 140ms ease-in both vt-out;
+    animation: 120ms ease-in both vt-fade-out;
 }
 
 ::view-transition-new(root) {
-    animation: 260ms var(--ease-spring) both vt-in;
+    animation: 180ms var(--ease-out) both vt-fade-in;
 }
 
 .vt-nav {
-    view-transition-name: bottom-nav;
+    view-transition-name: tab-bar;
 }
 
-@keyframes vt-out {
+@keyframes vt-fade-out {
     to { opacity: 0; }
 }
 
-@keyframes vt-in {
-    from { opacity: 0; transform: translateY(8px); }
+@keyframes vt-fade-in {
+    from { opacity: 0; }
 }
-
-/* Content entrance with a light stagger. */
-@keyframes rise {
-    from { opacity: 0; transform: translateY(10px); }
-}
-
-.rise > * {
-    /* backwards, not both: a lingering transform would trap position:fixed children (FABs, CTAs). */
-    animation: rise 420ms var(--ease-spring) backwards;
-}
-
-.rise > *:nth-child(2) { animation-delay: 40ms; }
-.rise > *:nth-child(3) { animation-delay: 80ms; }
-.rise > *:nth-child(4) { animation-delay: 120ms; }
-.rise > *:nth-child(5) { animation-delay: 160ms; }
-.rise > *:nth-child(n + 6) { animation-delay: 200ms; }
 
 /* Top loading bar while the next page is requested (toggled in resources/js/lib/nav.js). */
 .nav-bar {
     position: fixed;
     inset: 0 0 auto;
     z-index: 80;
-    height: 3px;
-    background: var(--app-grad);
+    height: 2px;
+    background: var(--app-primary);
     transform-origin: left;
     transform: scaleX(0);
     opacity: 0;
@@ -155,55 +136,67 @@ h1, h2, h3 {
     100% { transform: scaleX(0.92); }
 }
 
+/* Small, purposeful motion: a record trophy wiggles, the logo lifts while a plan is built, a live dot breathes. */
+@keyframes trophy {
+    0% { transform: scale(0.4) rotate(-20deg); }
+    55% { transform: scale(1.2) rotate(10deg); }
+    80% { transform: scale(0.95) rotate(-4deg); }
+}
+
+@keyframes lift {
+    0%, 100% { transform: translateY(0); }
+    45%, 60% { transform: translateY(-9px); }
+}
+
+.logo-lift .logo-bar {
+    animation: lift 1.4s var(--ease-out) infinite;
+}
+
+@keyframes breathe {
+    50% { opacity: 0.35; }
+}
+
+.live-dot {
+    animation: breathe 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(root), ::view-transition-new(root), .rise > * {
-        animation: none;
+    ::view-transition-old(root), ::view-transition-new(root), .pop, .logo-lift .logo-bar, .live-dot, [class*='animate-'] {
+        animation: none !important;
     }
-}
-
-/* Ambient gradient used behind auth, hero and celebration screens. */
-.mesh {
-    background:
-        radial-gradient(60% 50% at 15% 0%, rgb(124 92 255 / 0.55), transparent 70%),
-        radial-gradient(50% 45% at 95% 10%, rgb(59 75 216 / 0.7), transparent 70%),
-        radial-gradient(60% 60% at 50% 100%, rgb(70 86 240 / 0.35), transparent 70%),
-        #0A0B14;
-}
-
-.grad {
-    background: var(--app-grad);
-}
-
-.text-grad {
-    background: var(--app-grad);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
 }
 
 /* ---------- Components ---------- */
 @utility card {
-    @apply rounded-[22px] bg-card;
-    box-shadow: var(--app-shadow);
+    @apply rounded-2xl bg-card;
 }
 
-@utility glass {
-    @apply bg-card/95 backdrop-blur-2xl backdrop-saturate-150 dark:bg-card/85;
-    box-shadow: var(--app-shadow), inset 0 0 0 1px var(--app-glass-ring);
+/* Grouped list: rows separated by hairlines, inset like iOS settings. */
+@utility list-group {
+    @apply overflow-hidden rounded-2xl bg-card;
+    & > * + * {
+        border-top: 1px solid var(--app-line);
+    }
+}
+
+@utility list-row {
+    @apply flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-field;
+}
+
+@utility section-title {
+    @apply mb-2 px-1 text-[13px] font-medium text-muted;
 }
 
 @utility btn {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-semibold tracking-wide transition duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
 }
 
 @utility btn-primary {
-    @apply btn text-white;
-    background: var(--app-grad);
-    box-shadow: var(--app-glow);
+    @apply btn bg-primary text-white active:brightness-95;
 }
 
-@utility btn-soft {
-    @apply btn bg-primary-soft text-primary;
+@utility btn-secondary {
+    @apply btn bg-card text-ink ring-1 ring-line ring-inset;
 }
 
 @utility btn-ghost {
@@ -214,12 +207,16 @@ h1, h2, h3 {
     @apply btn bg-danger text-white;
 }
 
+@utility btn-sm {
+    @apply h-9 rounded-[10px] px-3.5 text-sm;
+}
+
 @utility icon-btn {
-    @apply inline-flex size-10 items-center justify-center rounded-full text-ink transition duration-200 hover:bg-field active:scale-90;
+    @apply inline-flex size-11 items-center justify-center rounded-full text-ink transition duration-150 active:bg-field;
 }
 
 @utility input {
-    @apply h-12 w-full rounded-2xl border-0 bg-card px-4 text-base text-ink ring-1 ring-line outline-none transition placeholder:text-muted focus:ring-2 focus:ring-primary dark:bg-field dark:ring-transparent;
+    @apply h-12 w-full rounded-xl border-0 bg-field px-4 text-base text-ink ring-1 ring-transparent outline-none transition ring-inset placeholder:text-muted focus:bg-card focus:ring-2 focus:ring-primary;
 }
 
 @utility label {
@@ -227,37 +224,40 @@ h1, h2, h3 {
 }
 
 @utility chip {
-    @apply inline-flex h-9 items-center gap-1.5 rounded-full bg-field px-3.5 text-sm font-medium text-ink transition duration-200 active:scale-95;
+    @apply inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-field px-3 text-sm font-medium text-ink transition duration-150 active:scale-[0.97];
 }
 
 @utility chip-active {
-    @apply text-white;
-    background: var(--app-grad);
-    box-shadow: var(--app-glow);
+    @apply bg-primary text-white;
 }
 
-@utility option-card {
-    @apply flex w-full items-center gap-4 rounded-[20px] bg-card p-4 text-left ring-1 ring-line transition duration-200 active:scale-[0.99];
+/* Segmented control: wrap radios/buttons; the active item gets .seg-active. */
+@utility segmented {
+    @apply grid auto-cols-fr grid-flow-col gap-0.5 rounded-xl bg-field p-0.5 text-sm font-medium;
 }
 
-@utility option-card-active {
+@utility seg {
+    @apply flex h-9 items-center justify-center rounded-[10px] px-3 text-muted transition-colors;
+}
+
+@utility seg-active {
+    @apply bg-card text-ink ring-1 ring-line;
+}
+
+@utility choice {
+    @apply flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-4 text-left ring-1 ring-line transition-colors ring-inset active:bg-field;
+}
+
+@utility choice-active {
     @apply bg-primary-soft ring-2 ring-primary;
 }
 
-@utility section-title {
-    @apply mb-3 text-[17px] font-semibold text-ink;
-}
-
-@utility eyebrow {
-    @apply text-[11px] font-semibold tracking-[0.14em] text-muted uppercase;
-}
-
 @utility num-input {
-    @apply h-10 w-full rounded-xl bg-field text-center text-base font-semibold text-ink tabular-nums ring-1 ring-transparent outline-none transition focus:bg-card focus:ring-2 focus:ring-primary;
+    @apply h-10 w-full rounded-[10px] bg-field text-center text-base font-semibold text-ink tabular-nums ring-1 ring-transparent outline-none transition ring-inset placeholder:font-normal placeholder:text-muted focus:bg-card focus:ring-2 focus:ring-primary;
 }
 
-@utility tile {
-    @apply flex size-11 shrink-0 items-center justify-center rounded-2xl;
+@utility stat {
+    @apply text-[22px] leading-tight font-semibold tabular-nums;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -284,23 +284,18 @@ h1, h2, h3 {
     stroke: var(--map-gap);
     stroke-width: 1.1;
     stroke-linejoin: round;
-    transition: fill 0.3s;
+    transition: fill 0.25s;
 }
 
 .body-map.interactive .body-muscles path {
     cursor: pointer;
 }
 
-@keyframes wave {
-    20%, 60% { transform: rotate(14deg); }
-    40%, 80% { transform: rotate(-8deg); }
-}
-
-/* Check-mark pop when a set is completed. */
+/* Check-mark pop when a set is completed: feedback, not decoration. */
 @keyframes pop {
-    40% { transform: scale(1.18); }
+    40% { transform: scale(1.12); }
 }
 
 .pop {
-    animation: pop 260ms var(--ease-spring);
+    animation: pop 220ms var(--ease-out);
 }

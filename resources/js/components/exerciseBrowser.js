@@ -7,7 +7,6 @@ import { api } from '../lib/api';
 export default ({ mode = 'browse' } = {}) => ({
     mode,
     q: '',
-    searchOpen: false,
     filterOpen: false,
     filter: { muscle: '', equipment: '', mechanic: '', source: '' },
     items: [],
@@ -79,7 +78,7 @@ export default ({ mode = 'browse' } = {}) => ({
 
     get groups() {
         // Recently used exercises first, as their own group, when nothing is searched or filtered.
-        const groups = this.recent.length && !this.q && !this.activeFilters ? [{ letter: '★ ' + (window.Angkat.i18n.recent ?? ''), items: this.recent }] : [];
+        const groups = this.recent.length && !this.q && !this.activeFilters ? [{ letter: window.Angkat.i18n.recent ?? '', recent: true, items: this.recent }] : [];
         for (const item of this.items.slice(0, this.limit)) {
             const letter = /[a-z]/i.test(item.name[0]) ? item.name[0].toUpperCase() : '#';
             if (groups.at(-1)?.letter !== letter) groups.push({ letter, items: [] });
@@ -94,12 +93,6 @@ export default ({ mode = 'browse' } = {}) => ({
 
     resetFilters() {
         this.filter = { muscle: '', equipment: '', mechanic: '', source: '' };
-    },
-
-    toggleSearch() {
-        this.searchOpen = !this.searchOpen;
-        if (this.searchOpen) this.$nextTick(() => this.$refs.search?.focus());
-        else this.q = '';
     },
 
     // ---- picker ----

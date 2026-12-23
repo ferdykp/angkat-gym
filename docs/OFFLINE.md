@@ -43,7 +43,7 @@ saat `npm run dev` / `composer dev` (ada file `public/hot`).
 6. Catat beberapa set. Cek Application → IndexedDB → `angkat` → `outbox`:
    ada 1 entri untuk uuid sesi.
 7. Muat ulang halaman (masih offline): sesi tetap utuh dari IndexedDB.
-8. Ketuk **SELESAI** → **SELESAI**. Ringkasan offline tampil.
+8. Ketuk **Selesai** → **Selesai**. Ringkasan offline tampil.
 9. Set Network kembali ke **No throttling**. Dalam beberapa detik `outbox`
    kosong, dan workout muncul di **Laporan** beserta rekor barunya.
 10. Ulangi langkah 8–9 dengan payload sama (DevTools → Replay XHR pada request

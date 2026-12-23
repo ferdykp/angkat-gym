@@ -5,7 +5,8 @@ Web app (PWA) untuk merencanakan dan mencatat latihan gym. Alurnya meniru app
 Tujuan: pemakaian pribadi → portfolio → bisa dikomersialkan, jadi semua data
 selalu terikat `user_id` (siap multi-user).
 
-Spesifikasi lengkap: `docs/SPEC.md`. Screenshot referensi UI: `docs/referensi/`.
+Spesifikasi lengkap: `docs/SPEC.md`. Kontrak desain (token, pola, alur): `docs/DESIGN.md`.
+Screenshot referensi UI: `docs/referensi/`.
 Baca keduanya sebelum mengerjakan fitur baru.
 
 ## Stack

@@ -74,7 +74,7 @@ it('exports CSV and re-imports it idempotently with preview', function () {
     // Fresh account imports the file.
     $other = onboardedUser();
     $file = UploadedFile::fake()->createWithContent('export.csv', $csv);
-    $preview = $this->actingAs($other)->post('/me/import', ['file' => $file, 'unit' => 'kg'])->assertOk()->assertSee('IMPORT 1 WORKOUT');
+    $preview = $this->actingAs($other)->post('/me/import', ['file' => $file, 'unit' => 'kg'])->assertOk()->assertSee('Import 1 workout');
     $token = $preview->viewData('token');
 
     $this->post('/me/import/confirm', ['token' => $token])->assertRedirect('/report');

@@ -16,27 +16,21 @@ Bottom nav 5 tab: Latihan (`/training`), Custom (`/custom`), Gerakan
 (`/exercises`), Laporan (`/report`), Saya (`/me`). Onboarding dan sesi
 workout memakai layout fokus tanpa nav.
 
-## Onboarding (17 langkah)
+## Onboarding (11 langkah)
 
 | # | Langkah | Input | Disimpan |
 |---|---|---|---|
-| 1 | Jenis kelamin | kartu single | `gender` |
-| 2 | Tujuan | kartu single: build_muscle, lose_fat, get_stronger, stay_fit | `goal` |
-| 3 | Pengalaman | kartu single: beginner, intermediate, advanced | `experience` |
-| 4 | Tahun lahir | ruler | `birth_year` |
-| 5 | Tinggi | ruler + toggle cm/ft | `height_cm` |
-| 6 | Berat | ruler + toggle kg/lbs | `weight_kg` (+ body_measurements) |
-| 7 | BMI | kartu BMI live + rentang berat sehat (BMI 18,5–24,9) | — |
-| 8 | Target berat | saran dari BMI (bisa di-custom lewat ruler, tombol "Pakai saran") | `target_weight_kg` |
-| 9 | Area fokus | chip "Seluruh tubuh" atau body map multi | `focus_areas[]` (`full` eksklusif) |
-| 10 | Peralatan | kartu single: gym, dumbbell, bodyweight | `equipment_level` |
-| 11 | Frekuensi | slider 1–6 + gauge | `days_per_week` |
-| 12 | Hari latihan | chip multi Sen–Min | `training_days[]` |
-| 13 | Durasi sesi | kartu single 30/45/60/90 | `session_minutes` |
-| 14 | Estimasi 1RM | bench/squat/deadlift: beban × reps (Epley), opsi "Saya pemula" | `bench_1rm`, `squat_1rm`, `deadlift_1rm` |
-| 15 | Kendala | chip multi: knee, lower_back, shoulder, none | `limitations[]` |
-| 16 | Motivasi | chip multi | `motivations[]` |
-| 17 | Ringkasan | review semua jawaban | — |
+| 1 | Tujuan | pilihan tunggal: build_muscle, lose_fat, get_stronger, stay_fit | `goal` |
+| 2 | Pengalaman | pilihan tunggal: beginner, intermediate, advanced (pemula → centang "pemula" di langkah 9) | `experience` |
+| 3 | Tentang kamu | segmen jenis kelamin + stepper tahun lahir | `gender`, `birth_year` |
+| 4 | Tubuh | stepper tinggi (cm/ft) + berat (kg/lbs), BMI langsung + rentang berat sehat | `height_cm`, `weight_kg` (+ body_measurements) |
+| 5 | Target berat | stepper, default saran dari BMI, tombol "Pakai saran" | `target_weight_kg` |
+| 6 | Area fokus | chip "Seluruh tubuh"/area atau body map multi | `focus_areas[]` (`full` eksklusif) |
+| 7 | Peralatan | pilihan tunggal: gym, dumbbell, bodyweight | `equipment_level` |
+| 8 | Jadwal | chip hari Sen–Min (maks. 6; jumlahnya = frekuensi) + segmen durasi 30/45/60/90 | `training_days[]`, `days_per_week`, `session_minutes` |
+| 9 | Kekuatan | bench/squat/deadlift: beban × reps (Epley), opsi "Saya pemula" | `bench_1rm`, `squat_1rm`, `deadlift_1rm` |
+| 10 | Kendala & motivasi | chip multi | `limitations[]`, `motivations[]` |
+| 11 | Ringkasan | review semua jawaban, ketuk baris untuk mengubah | — |
 
 Saran target berat (`resources/js/lib/body.js`): BMI < 18,5 → berat di BMI 20;
 BMI > 24,9 → batas atas sehat (BMI 24,9); di rentang sehat → lose_fat −5 %,

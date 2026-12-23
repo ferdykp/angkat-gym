@@ -2,7 +2,7 @@
 
 PWA mobile-first untuk merencanakan dan mencatat latihan gym. Semua fitur terbuka.
 
-- **Onboarding 17 langkah** menghasilkan plan mingguan yang deterministik
+- **Onboarding 11 langkah** menghasilkan plan mingguan yang deterministik
   (`App\Services\PlanGenerator`): split dari frekuensi, set×reps dari tujuan,
   filter alat, prioritas area fokus, hindari gerakan sesuai kendala, beban awal
   dari estimasi 1RM (Epley).
