@@ -32,7 +32,7 @@
         <p class="kicker relative text-ember">{{ __('Paused') }}</p>
         <h2 class="display relative mt-2 text-d2" x-text="s.name"></h2>
         <p class="display relative mt-6 text-mega tabular-nums" x-text="clock"></p>
-        <p class="relative mt-1 text-white/60"><span class="num text-xl text-white" x-text="totals.done"></span>/<span x-text="totals.sets"></span> {{ __('sets done') }}</p>
+        <p class="relative mt-1 text-white/60"><span class="num text-xl text-white" x-text="totals.done"></span>/<span x-text="totals.sets"></span> {{ __('sets done') }} · ≈ <span class="num text-xl text-white" x-text="fmt(kcal)"></span> kcal</p>
         <div class="relative mt-auto space-y-2">
             <button type="button" class="flex w-full items-center gap-4 rounded-[22px] bg-white/[0.06] p-4 text-left" @click="leaveForNow()"><x-icon name="clock" class="size-6 text-ember" :duo="true" /><span><span class="block font-semibold">{{ __('Away for a while') }}</span><span class="block text-[13px] text-white/50">{{ __('Resume later from Home') }}</span></span></button>
             <button type="button" class="flex w-full items-center gap-4 rounded-[22px] bg-white/[0.06] p-4 text-left" @click="restart()"><x-icon name="refresh" class="size-6 text-white/70" /><span class="font-semibold">{{ __('Start over') }}</span></button>

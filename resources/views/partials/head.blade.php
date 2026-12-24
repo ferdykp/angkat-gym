@@ -7,6 +7,8 @@
         'sound' => $profile->sound_enabled ?? true,
         'vibrate' => $profile->vibration_enabled ?? true,
         'voice' => $profile->voice_enabled ?? false,
+        // Body weight for the live kcal estimate in the session (EnergyCalculator::bodyWeight).
+        'bodyKg' => auth()->user() ? app(\App\Services\EnergyCalculator::class)->bodyWeight(auth()->user()) : null,
         'vapid' => config('services.webpush.public_key'),
         'restDefault' => $profile->default_rest_seconds ?? 90,
         'locale' => app()->getLocale(),
@@ -35,6 +37,7 @@
             'skip' => __('Skip'),
             'next' => __('Next'),
             'setsDone' => __('sets done'),
+            'logSet' => __('Log set'),
             'needWorkWeight' => __('Enter a working weight first.'),
             'noWarmupNeeded' => __('This weight is light enough to skip a warm-up.'),
             'syncFailed' => __('This workout couldn\'t be synced and is kept on this device.'),

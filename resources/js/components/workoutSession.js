@@ -5,6 +5,7 @@ import { ASSIST_KG, clampField, durationFromInput, elapsedSeconds, toPayload } f
 import { persist } from '../lib/workout';
 import { BARS, platesFor, warmupSets } from '../lib/plates';
 import { pushSubscription } from '../lib/push';
+import { workoutKcal } from '../lib/energy';
 
 const t = (key) => window.Angkat.i18n[key] ?? key;
 const newKey = (id) => `e${id}-${Math.random().toString(36).slice(2, 8)}`;
@@ -45,6 +46,7 @@ export default ({ showGuide = false } = {}) => ({
     bar: null,
     _leaving: false,
     _pushed: false, // a rest-over push is scheduled on the server
+    _noticeMin: null, // elapsed minute last shown on the lock-screen notification
 
     async init() {
         const id = new URLSearchParams(location.search).get('id');
@@ -73,6 +75,7 @@ export default ({ showGuide = false } = {}) => ({
         setInterval(() => (this.now = Date.now()), 500);
         this.$watch('now', () => {
             this.tickRest();
+            this.tickNotice();
             this.tickSetTimer();
         });
         this.wakeLock();
@@ -86,8 +89,12 @@ export default ({ showGuide = false } = {}) => ({
         });
         // Buttons on the notification (see sw.js).
         navigator.serviceWorker?.addEventListener('message', (e) => {
-            if (e.data?.type !== 'workout-action' || !this.restActive) return;
-            e.data.action === 'skip-rest' ? this.skipRest() : this.adjustRest(30);
+            if (e.data?.type !== 'workout-action') return;
+            const action = e.data.action;
+            if (action === 'log-set') this.logNext(); // starts the rest timer when sets remain
+            else if (!this.restActive) return;
+            else if (action === 'skip-rest') this.skipRest();
+            else this.adjustRest(30);
             this.notify();
             this.restPush();
         });
@@ -121,6 +128,10 @@ export default ({ showGuide = false } = {}) => ({
             }
         }
         return { volume: Math.round(volume), sets, done };
+    },
+    /** Live estimate; the stored value is computed by the server at finish. */
+    get kcal() {
+        return this.s ? workoutKcal(this.s.exercises.flatMap((e) => e.sets), this.elapsed, window.Angkat.bodyKg) : 0;
     },
     get progress() {
         return this.totals.sets ? this.totals.done / this.totals.sets : 0;
@@ -540,10 +551,14 @@ export default ({ showGuide = false } = {}) => ({
     async notify(alert = false) {
         if (!this.s || this.s.status !== 'active' || this._leaving) return;
         if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        this.now = Date.now(); // the clock ticks every 500 ms; show the exact time
         const resting = this.restActive;
-        const title = alert ? t('restOver') : resting ? `${t('rest')} ${fmtClock(this.restRemaining)}` : this.s.name;
-        const { done, sets } = this.totals;
-        const body = [`${done}/${sets} ${t('setsDone')}`, this.nextUp && `${t('next')}: ${this.nextUp}`].filter(Boolean).join('\n');
+        const title = alert ? t('restOver') : resting ? `${t('rest')} ${fmtClock(this.restRemaining)} · ${this.s.name}` : `${this.s.name} · ${fmtClock(this.elapsed)}`;
+        const { done, sets, volume } = this.totals;
+        const body = [
+            this.nextUp ? `${t('next')}: ${this.nextUp}` : t('allDone'),
+            `${done}/${sets} ${t('setsDone')} · ${fmtNum(toDisplay(volume))} ${this.unit} · ≈ ${fmtNum(this.kcal)} kcal`,
+        ].join('\n');
         const options = {
             body,
             tag: 'workout',
@@ -553,7 +568,9 @@ export default ({ showGuide = false } = {}) => ({
             silent: !alert,
             requireInteraction: true,
             data: { url: location.href, rest_end: alert ? this.s.rest_end : null }, // sw.js: no second alert for this rest
-            actions: resting ? [{ action: 'skip-rest', title: t('skip') }, { action: 'add-30', title: '+30s' }] : [],
+            actions: resting
+                ? [{ action: 'skip-rest', title: t('skip') }, { action: 'add-30', title: '+30s' }]
+                : this.nextUp ? [{ action: 'log-set', title: t('logSet') }] : [],
         };
         if (alert) options.vibrate = [200, 100, 200];
         try {
@@ -561,6 +578,14 @@ export default ({ showGuide = false } = {}) => ({
             if (reg) await reg.showNotification(title, options);
             else if (alert) new Notification(title, { body, tag: 'workout', icon: options.icon }); // no SW: no actions allowed
         } catch {}
+    },
+    /** Hidden page: refresh the notification once a minute (rest countdowns refresh every 5 s in tickRest). */
+    tickNotice() {
+        if (!document.hidden || this.restActive || !this.s) return;
+        const minute = Math.floor(this.elapsed / 60);
+        if (minute === this._noticeMin) return;
+        this._noticeMin = minute;
+        this.notify();
     },
     /**
      * While the page is hidden the browser may freeze its timers (always on iOS), so the server
