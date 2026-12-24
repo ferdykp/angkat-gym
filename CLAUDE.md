@@ -80,7 +80,8 @@ Detail kolom ada di `docs/SPEC.md` bagian "Skema database".
   (`App\Support\Images`). Dibuat oleh `exercises:import` dan saat upload foto custom
   (foto juga dikecilkan ke WebP 960 px). Gambar non-WebP tidak punya thumbnail.
 - Body map otot = SVG buatan sendiri (`resources/svg/body-front.svg`,
-  `body-back.svg`), satu `<path id="muscle-{slug}">` per otot.
+  `body-back.svg`), satu `<path id="muscle-{slug}">` per otot (+ lapisan serat
+  `.body-fibers`). Dibuat oleh `node scripts/body-map.mjs`: ubah titik di sana, bukan SVG-nya.
 - Jangan pakai gambar, foto, atau ikon dari app referensi.
 
 ## Perintah
