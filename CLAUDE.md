@@ -41,6 +41,11 @@ Baca keduanya sebelum mengerjakan fitur baru.
 
 - Estimasi 1RM (Epley): `weight * (1 + reps / 30)`, dibulatkan 0,5 kg.
 - BMI: `weight_kg / (height_m ^ 2)`, 1 desimal.
+- Kalori workout (`EnergyCalculator`): MET × berat badan × jam. MET kekuatan dari kepadatan
+  (set kerja/menit ≥ 0,3 → 6,0; ≥ 0,15 → 5,0; lainnya 3,5); set dengan jarak = kardio MET 7,0.
+  Disimpan di `workouts.calories_kcal` saat FINISH (tidak dihitung ulang).
+- Target harian: BMR Mifflin-St Jeor × faktor aktivitas (hari latihan/minggu) + penyesuaian
+  tujuan; minimum aman 1200 (perempuan) / 1500 kkal. Protein 1,6–2,2 g/kg sesuai tujuan.
 - Volume: jumlah `weight * reps` dari set yang `is_completed` dan
   `set_type != warmup`; beban negatif (bantuan/assisted) dihitung 0.
 - Jenis PR: `max_weight`, `e1rm` (hanya set ≤ 12 reps), `set_volume`, `max_reps`,

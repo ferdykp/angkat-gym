@@ -6,13 +6,14 @@ use App\Enums\RoutineSource;
 use App\Enums\WorkoutStatus;
 use App\Models\Routine;
 use App\Models\Workout;
+use App\Services\EnergyCalculator;
 use App\Services\WorkoutStats;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TrainingController extends Controller
 {
-    public function index(Request $request, WorkoutStats $stats): View
+    public function index(Request $request, WorkoutStats $stats, EnergyCalculator $energy): View
     {
         $user = $request->user();
         $plan = Routine::active()->where('source', RoutineSource::Plan)->orderBy('day_index')
@@ -29,6 +30,7 @@ class TrainingController extends Controller
             // Only worth a card when something was trained in the last 72 h.
             'suggested' => $fatigue ? $stats->suggestedRoutine($user, $fatigue) : null,
             'muscleLabels' => $fatigue ? $stats->muscleLabels() : [],
+            'nutrition' => $energy->plan($user),
             'user' => $user,
             'plan' => $plan,
             'next' => $next,

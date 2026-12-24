@@ -4,6 +4,7 @@ use App\Http\Controllers\BodyMeasurementController;
 use App\Http\Controllers\DataController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\MeController;
+use App\Http\Controllers\NutritionController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\ReportController;
@@ -67,6 +68,7 @@ Route::middleware(['auth', 'throttle:app'])->group(function () {
 
         // Me
         Route::get('/me', [MeController::class, 'index'])->name('me');
+        Route::get('/nutrition', [NutritionController::class, 'index'])->name('nutrition');
         Route::get('/me/profile', [MeController::class, 'editProfile'])->name('me.profile');
         Route::put('/me/profile', [MeController::class, 'updateProfile'])->name('me.profile.update');
         Route::post('/me/plan', [MeController::class, 'regeneratePlan'])->name('me.plan.regenerate');

@@ -9,6 +9,7 @@
         [__('Workouts'), (string) $recap['workouts']],
         [__('Hours'), $hours],
         [__('Volume'), $volume],
+        [__('Calories'), Units::number($recap['calories']).' kcal'],
         [__('Sets'), Units::number($recap['sets'])],
         [__('Active days'), (string) $recap['days']],
         [__('Records'), (string) $recap['records']],

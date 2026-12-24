@@ -28,6 +28,7 @@ class WorkoutSession
     public function __construct(
         private PersonalRecordDetector $records,
         private WorkoutStats $stats,
+        private EnergyCalculator $energy,
     ) {}
 
     public function start(User $user, string $uuid, ?Routine $routine = null): Workout
@@ -196,6 +197,7 @@ class WorkoutSession
                 'finished_at' => $finishedAt ?? now(),
                 'total_volume_kg' => $totals['volume'],
                 'total_sets' => $totals['sets'],
+                'calories_kcal' => $this->energy->workoutKcal($workout, $this->energy->bodyWeight($workout->user)),
             ]);
 
             $this->records->detect($workout);

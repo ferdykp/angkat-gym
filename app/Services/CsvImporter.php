@@ -23,7 +23,7 @@ class CsvImporter
 {
     public const EXPORT_HEADER = ['title', 'start_time', 'end_time', 'description', 'exercise_title', 'superset_id', 'exercise_notes', 'set_index', 'set_type', 'weight_kg', 'reps', 'distance_km', 'duration_seconds', 'rpe'];
 
-    public function __construct(private PersonalRecordDetector $records, private WorkoutStats $stats) {}
+    public function __construct(private PersonalRecordDetector $records, private WorkoutStats $stats, private EnergyCalculator $energy) {}
 
     /** @return array{format: string, workouts: list<array>} */
     public function parse(string $path, string $unit = 'kg'): array
@@ -129,6 +129,7 @@ class CsvImporter
                     }
                 }
                 $workout->update(['total_volume_kg' => round($volume, 2), 'total_sets' => $count]);
+                $workout->update(['calories_kcal' => $this->energy->workoutKcal($workout->load('sets'), $kg ??= $this->energy->bodyWeight($user))]);
                 $imported++;
             }
         });

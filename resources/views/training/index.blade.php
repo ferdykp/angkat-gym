@@ -148,6 +148,20 @@
                         <polyline points="{{ $points }}" fill="none" stroke="var(--map-on)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
                     </svg>
                 </a>
+
+                @if ($nutrition)
+                    <a href="{{ route('nutrition') }}" class="card col-span-2 p-5 md:col-span-4 lg:col-span-2">
+                        <div class="flex items-start justify-between gap-3">
+                            <div><p class="kicker">{{ __('Daily fuel') }}</p><p class="mt-1.5"><span class="stat text-d2">{{ Units::number($nutrition['target']) }}</span> <span class="text-sm text-muted">kcal</span></p></div>
+                            <span class="flex size-10 items-center justify-center rounded-full bg-field"><x-icon name="flame" class="size-5 text-accent" :duo="true" /></span>
+                        </div>
+                        <dl class="mt-4 grid grid-cols-3 gap-2">
+                            @foreach ([[__('Protein'), $nutrition['protein'], 'bg-ember'], [__('Carbs'), $nutrition['carbs'], 'bg-ink'], [__('Fat'), $nutrition['fat'], 'bg-[#F2B705]']] as [$label, $grams, $dot])
+                                <div class="rounded-2xl bg-field px-3 py-2.5"><dt class="kicker flex items-center gap-1.5 text-[11px]"><span class="size-2 rounded-full {{ $dot }}"></span>{{ $label }}</dt><dd class="num mt-1 text-xl">{{ $grams }} g</dd></div>
+                            @endforeach
+                        </dl>
+                    </a>
+                @endif
             </section>
         </div>
     </div>

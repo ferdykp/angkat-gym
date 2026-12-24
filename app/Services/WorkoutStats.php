@@ -246,7 +246,7 @@ class WorkoutStats
     public function recap(User $user, CarbonInterface $from, CarbonInterface $to): array
     {
         $workouts = $this->finished($user)->whereBetween('finished_at', [Clock::db($from), Clock::db($to)])
-            ->get(['finished_at', 'duration_seconds', 'total_volume_kg', 'total_sets']);
+            ->get(['finished_at', 'duration_seconds', 'total_volume_kg', 'total_sets', 'calories_kcal']);
 
         $top = $this->workingSets($user, $from, $to)->groupBy('workout_sets.exercise_id')
             ->selectRaw('workout_sets.exercise_id, count(*) as c')->orderByDesc('c')->limit(3)->pluck('c', 'exercise_id');
@@ -257,6 +257,7 @@ class WorkoutStats
             'minutes' => intdiv((int) $workouts->sum('duration_seconds'), 60),
             'volume' => (float) $workouts->sum('total_volume_kg'),
             'sets' => (int) $workouts->sum('total_sets'),
+            'calories' => (int) $workouts->sum('calories_kcal'),
             'days' => $workouts->map(fn ($w) => Clock::local($w->finished_at, $user)->toDateString())->unique()->count(),
             'records' => DB::table('personal_record_history')->where('user_id', $user->id)->whereBetween('achieved_at', [Clock::db($from), Clock::db($to)])->count(),
             'top_exercises' => $top->map(fn ($c, $id) => ['name' => $names[$id] ?? '—', 'sets' => (int) $c])->values()->all(),
@@ -293,6 +294,26 @@ class WorkoutStats
                 ];
             })->all();
         });
+    }
+
+    /**
+     * Estimated kcal burned in workouts per local day, last $days days (today last).
+     *
+     * @return list<array{date: string, label: string, kcal: int, today: bool}>
+     */
+    public function burned(User $user, int $days = 7): array
+    {
+        $today = Clock::now($user)->startOfDay();
+        $start = $today->copy()->subDays($days - 1);
+        $byDay = $this->finished($user)->where('finished_at', '>=', Clock::db($start))->get(['finished_at', 'calories_kcal'])
+            ->groupBy(fn ($w) => Clock::local($w->finished_at, $user)->toDateString())->map->sum('calories_kcal');
+
+        return collect(range(0, $days - 1))->map(fn ($i) => $start->copy()->addDays($i))->map(fn ($d) => [
+            'date' => $d->toDateString(),
+            'label' => $d->translatedFormat('D'),
+            'kcal' => (int) ($byDay[$d->toDateString()] ?? 0),
+            'today' => $d->equalTo($today),
+        ])->all();
     }
 
     /** @return list<array{date: string, weight: float, bmi: ?float}> */

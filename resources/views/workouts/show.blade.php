@@ -46,6 +46,16 @@
                         </div>
                     @endforeach
                 </dl>
+                @if ($workout->calories_kcal)
+                    <section class="card mb-2 flex items-center gap-4 p-4">
+                        <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-ember/20 text-accent"><x-icon name="flame" class="size-6" :duo="true" /></span>
+                        <p class="min-w-0 flex-1">
+                            <span class="kicker block text-[11px]">{{ __('Energy burned') }}</span>
+                            <span class="stat text-[30px]">≈ {{ Units::number($workout->calories_kcal) }}</span> <span class="text-sm text-muted">kcal</span>
+                            @if ($food)<span class="block text-[13px] text-muted">{{ __('About :food', ['food' => $food]) }}</span>@endif
+                        </p>
+                    </section>
+                @endif
                 <p class="mb-7 px-1 text-[13px] text-muted">
                     @if ($previous){{ __('Compared with the previous session (:date)', ['date' => \App\Support\Clock::local($previous->finished_at)->translatedFormat('j M')]) }} · @endif{{ __('Volume in :unit', ['unit' => Units::weightUnit()]) }}
                 </p>
@@ -95,6 +105,7 @@
                             [__('Volume'), Units::volume($workout->total_volume_kg)],
                             [__('Sets'), (string) $workout->total_sets],
                             [__('Exercises'), (string) $exercises->count()],
+                            ...($workout->calories_kcal ? [[__('Calories'), Units::number($workout->calories_kcal).' kcal']] : []),
                         ],
                         'lines' => $records->map(fn ($pr) => $pr->exercise->name.' · '.$pr->type->label().' '.$pr->type->format($pr->value))->values()->all(),
                         'footer' => $records->isNotEmpty() ? trans_choice(':count new record|:count new records', $records->count()) : '',

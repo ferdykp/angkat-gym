@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SyncWorkoutRequest;
 use App\Models\Routine;
 use App\Models\Workout;
+use App\Services\EnergyCalculator;
 use App\Services\WorkoutSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -65,7 +66,7 @@ class WorkoutController extends Controller
     }
 
     /** Summary right after finishing, and the history detail page. */
-    public function show(Workout $workout): View
+    public function show(Workout $workout, EnergyCalculator $energy): View
     {
         $workout->load(['sets.exercise', 'personalRecords.exercise']);
 
@@ -80,6 +81,7 @@ class WorkoutController extends Controller
             'previous' => $previous,
             'exercises' => $workout->sets->groupBy('exercise_position'),
             'isNew' => request()->boolean('done'),
+            'food' => $workout->calories_kcal ? $energy->foodEquivalent($workout->calories_kcal) : null,
         ]);
     }
 

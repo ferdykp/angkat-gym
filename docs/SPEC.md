@@ -111,10 +111,11 @@ Lalu layar loading persen → layar hasil plan → "Mulai Sekarang".
 | exercise_muscle | exercise_id, muscle_id, role (primary/secondary) |
 | routines | user_id, name, source (plan/custom), day_index, notes, last_performed_at, archived_at |
 | routine_items | routine_id, exercise_id, sort_order, target_sets, target_reps, target_seconds, target_distance_m, target_weight_kg, rest_seconds, superset_group |
-| workouts | user_id, routine_id, client_uuid (unik), name, status, started_at, finished_at, duration_seconds, total_volume_kg, total_sets, meta (json: timer + catatan/rest per exercise) |
+| workouts | user_id, routine_id, client_uuid (unik), name, status, started_at, finished_at, duration_seconds, total_volume_kg, total_sets, calories_kcal (perkiraan, dihitung saat FINISH), meta (json: timer + catatan/rest per exercise) |
 | workout_sets | workout_id, exercise_id, exercise_position, position, set_type, weight_kg (negatif = bantuan), reps, duration_seconds, distance_m, is_completed, completed_at |
 | personal_records | user_id, exercise_id, workout_id, type (max_weight, e1rm, set_volume, max_reps, max_duration, max_distance), value, weight_kg, reps, achieved_at — unik (user_id, exercise_id, type) |
 | body_measurements | user_id, measured_on, weight_kg — unik (user_id, measured_on) |
+| personal_record_history | user_id, exercise_id, workout_id, type, value, achieved_at — setiap rekor yang pernah dibuat (rekap) |
 | push_subscriptions | user_id, endpoint (unik, satu per browser), p256dh, auth — Web Push (`PushNotifier`), mati tanpa kunci VAPID (`php artisan webpush:keys`) |
 
 Indeks: `workouts (user_id, status)`, `workouts (user_id, finished_at)`,

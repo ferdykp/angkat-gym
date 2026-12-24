@@ -29,6 +29,11 @@
                     @endforeach
                 </dl>
             </section>
+            <a href="{{ route('nutrition') }}" class="card mb-3 flex w-full items-center gap-4 p-4">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-field"><x-icon name="flame" class="size-5 text-accent" :duo="true" /></span>
+                <span class="min-w-0 flex-1"><span class="block font-semibold">{{ __('Nutrition plan') }}</span><span class="block text-[13px] text-muted">{{ __('Daily calories, protein and water for your goal') }}</span></span>
+                <x-icon name="chevron-right" class="size-5 text-muted" />
+            </a>
             <button type="button" class="card mb-8 flex w-full items-center gap-4 p-4 text-left" @click="regen = true">
                 <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-ember text-on-ember"><x-icon name="refresh" class="size-5" :stroke="2.2" /></span>
                 <span class="min-w-0 flex-1"><span class="block font-semibold">{{ __('Regenerate plan') }}</span><span class="block text-[13px] text-muted">{{ __('Build a new program from your current profile') }}</span></span>
