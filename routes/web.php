@@ -19,7 +19,7 @@ Route::get('/sw.js', fn () => response()->file(public_path('build/sw.js'), [
     'Cache-Control' => 'no-cache',
 ]))->name('sw');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'throttle:app'])->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding');
     Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
 
@@ -71,7 +71,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/me/settings', [MeController::class, 'updateSettings'])->name('me.settings');
         Route::delete('/me/account', [MeController::class, 'destroy'])->name('me.destroy');
         Route::get('/me/export', [DataController::class, 'export'])->name('me.export');
-        Route::post('/me/import', [DataController::class, 'preview'])->name('me.import.preview');
-        Route::post('/me/import/confirm', [DataController::class, 'import'])->name('me.import');
+        Route::middleware('throttle:import')->group(function () {
+            Route::post('/me/import', [DataController::class, 'preview'])->name('me.import.preview');
+            Route::post('/me/import/confirm', [DataController::class, 'import'])->name('me.import');
+        });
     });
 });

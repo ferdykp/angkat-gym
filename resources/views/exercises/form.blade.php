@@ -40,7 +40,7 @@
 
             <div>
                 <span class="label">{{ __('Tracking type') }}</span>
-                <div class="segmented">
+                <div class="segmented max-sm:grid-flow-row max-sm:grid-cols-2 max-sm:rounded-[22px]">
                     @foreach (\App\Enums\TrackingType::cases() as $type)
                         <label class="cursor-pointer">
                             <input type="radio" name="tracking_type" value="{{ $type->value }}" class="peer sr-only"

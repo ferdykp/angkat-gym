@@ -12,11 +12,6 @@
             ['dumbbell', __('Volume'), $workout->total_volume_kg, $previous?->total_volume_kg, true],
             ['layers', __('Set'), $workout->total_sets, $previous?->total_sets, false],
         ];
-        $prValue = fn ($pr) => match ($pr->type->value) {
-            'max_reps' => (int) $pr->value.' reps',
-            'set_volume' => Units::volume($pr->value),
-            default => Units::weight($pr->value),
-        };
     @endphp
     <div x-data="{ confirmDelete: false }">
         <div class="lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
@@ -30,7 +25,7 @@
                         <p class="relative mt-2 font-semibold">{{ $workout->name }}</p>
                     </section>
                 @else
-                    <x-page-header :title="$workout->name" :kicker="$workout->finished_at?->translatedFormat('l, j F Y · H:i')" :back="route('report')">
+                    <x-page-header :title="$workout->name" :kicker="\App\Support\Clock::local($workout->finished_at)?->translatedFormat('l, j F Y · H:i')" :back="route('report')">
                         <button type="button" class="icon-btn bg-card text-danger" @click="confirmDelete = true" aria-label="{{ __('Delete session') }}"><x-icon name="trash" class="size-5" /></button>
                     </x-page-header>
                 @endif
@@ -52,7 +47,7 @@
                     @endforeach
                 </dl>
                 <p class="mb-7 px-1 text-[13px] text-muted">
-                    @if ($previous){{ __('Compared with the previous session (:date)', ['date' => $previous->finished_at->translatedFormat('j M')]) }} · @endif{{ __('Volume in :unit', ['unit' => Units::weightUnit()]) }}
+                    @if ($previous){{ __('Compared with the previous session (:date)', ['date' => \App\Support\Clock::local($previous->finished_at)->translatedFormat('j M')]) }} · @endif{{ __('Volume in :unit', ['unit' => Units::weightUnit()]) }}
                 </p>
 
                 @if ($records->isNotEmpty())
@@ -61,7 +56,7 @@
                         @foreach ($records as $pr)
                             <div class="card-night p-4">
                                 <x-icon name="trophy" class="size-6 text-[#F2B705]" :duo="true" />
-                                <p class="stat mt-4 text-[26px] break-words text-[#F2B705]">{{ $prValue($pr) }}</p>
+                                <p class="stat mt-4 text-[26px] break-words text-[#F2B705]">{{ $pr->type->format($pr->value) }}</p>
                                 <p class="kicker mt-1 text-[11px] text-white/50">{{ $pr->type->label() }}</p>
                                 <p class="mt-2 text-sm font-semibold break-words">{{ $pr->exercise->name }}</p>
                             </div>
@@ -83,8 +78,7 @@
                                 @foreach ($sets as $i => $set)
                                     <span @class(['num rounded-full px-3 py-1 text-[15px]', 'bg-field' => $set->set_type->value === 'normal', 'bg-gold/15 text-gold' => $set->set_type->value !== 'normal'])
                                           title="{{ $set->set_type->value === 'normal' ? __('Set :n', ['n' => $i + 1]) : $set->set_type->label() }}">
-                                        @if ($exercise->tracking_type->value === 'duration'){{ $set->duration_seconds }}s
-                                        @else{{ $set->weight_kg ? Units::weight($set->weight_kg).' × ' : '' }}{{ $set->reps }}@endif
+                                        {{ Units::set($exercise->tracking_type, $set->weight_kg, $set->reps, $set->duration_seconds, $set->distance_m) }}
                                     </span>
                                 @endforeach
                             </div>

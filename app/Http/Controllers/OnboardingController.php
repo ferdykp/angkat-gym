@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\RoutineSource;
 use App\Http\Requests\ProfileRequest;
 use App\Services\PlanGenerator;
+use App\Support\Clock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class OnboardingController extends Controller
         DB::transaction(function () use ($request, $user, $plans) {
             $profile = $user->profile()->create($request->profileAttributes() + ['locale' => app()->getLocale()]);
             $user->setRelation('profile', $profile);
-            $user->bodyMeasurements()->updateOrCreate(['measured_on' => today()], ['weight_kg' => $profile->weight_kg]);
+            $user->bodyMeasurements()->updateOrCreate(['measured_on' => Clock::now()->startOfDay()], ['weight_kg' => $profile->weight_kg]);
             $plans->generate($profile);
         });
 

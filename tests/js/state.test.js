@@ -42,3 +42,26 @@ test('target weight suggestion moves toward the healthy BMI range and respects t
     assert.equal(suggestTargetWeight({ heightCm: 175, weightKg: 70, goal: 'stay_fit' }), 70);
     assert.equal(suggestTargetWeight({ heightCm: 175, weightKg: 58, goal: 'lose_fat' }), 56.5); // clamped to low edge
 });
+
+import { durationFromInput } from '../../resources/js/lib/state.js';
+
+test('duration inputs: min + sec keep the other part; cardio takes decimal minutes', () => {
+    assert.equal(durationFromInput(null, 'min', '15'), 900);
+    assert.equal(durationFromInput(900, 'sec', '30'), 930);
+    assert.equal(durationFromInput(930, 'min', '2'), 150);
+    assert.equal(durationFromInput(90, 'sec', ''), 60);
+    assert.equal(durationFromInput(30, 'sec', ''), null);
+    assert.equal(durationFromInput(null, 'cardio', '15.5'), 930);
+    assert.equal(durationFromInput(null, 'min', '9999'), 86400);
+});
+
+test('assisted bodyweight weight may go negative only when allowed', () => {
+    assert.equal(clampField('weight_kg', -20), 0);
+    assert.equal(clampField('weight_kg', -20, -500), -20);
+    assert.equal(clampField('weight_kg', -900, -500), -500);
+});
+
+test('payload carries distance', () => {
+    const payload = toPayload({ name: 'Run', status: 'active', started_at: 'x', exercises: [{ exercise_id: 1, sets: [{ duration_seconds: 1800, distance_m: 5000, is_completed: true }] }] });
+    assert.equal(payload.exercises[0].sets[0].distance_m, 5000);
+});

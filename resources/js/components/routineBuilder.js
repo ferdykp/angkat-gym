@@ -1,12 +1,17 @@
-import { api, fromDisplay, toast, toDisplay } from '../lib/api';
+import { api, fromDisplay, fromDistance, toast, toDisplay, toDistance } from '../lib/api';
+import { durationFromInput } from '../lib/state';
+
+const TIMED = ['duration', 'distance_duration'];
 
 const blank = (exercise) => ({
     key: `n${exercise.id}-${Math.random().toString(36).slice(2, 7)}`,
     exercise,
     exercise_id: exercise.id,
-    target_sets: 3,
-    target_reps: exercise.tracking_type === 'duration' ? null : 10,
-    target_seconds: exercise.tracking_type === 'duration' ? 30 : null,
+    // Cardio: one 20-minute block; holds: 3 × 0:30; lifts: 3 × 10.
+    target_sets: exercise.tracking_type === 'distance_duration' ? 1 : 3,
+    target_reps: TIMED.includes(exercise.tracking_type) ? null : 10,
+    target_seconds: { duration: 30, distance_duration: 1200 }[exercise.tracking_type] ?? null,
+    target_distance_m: null,
     target_weight_kg: null,
     rest_seconds: window.Angkat.restDefault ?? 90,
     superset_group: null,
@@ -32,13 +37,32 @@ export default ({ id = null, name, items = [] }) => ({
         addEventListener('beforeunload', (e) => this.dirty && !this.saving && e.preventDefault());
     },
 
-    /** Live header summary: exercises, sets and a rough duration (~40 s per set plus rest). */
+    /** Live header summary: exercises, sets and a rough duration (~40 s per set, or its target time, plus rest). */
     get summary() {
         const sets = this.items.reduce((n, i) => n + (Number(i.target_sets) || 0), 0);
-        const seconds = this.items.reduce((n, i) => n + (Number(i.target_sets) || 0) * (40 + (Number(i.rest_seconds) || 0)), 0);
+        const work = (i) => (this.isTimed(i) && Number(i.target_seconds)) || 40;
+        const seconds = this.items.reduce((n, i) => n + (Number(i.target_sets) || 0) * (work(i) + (Number(i.rest_seconds) || 0)), 0);
         return { exercises: this.items.length, sets, minutes: Math.max(5, Math.round(seconds / 300) * 5) };
     },
 
+    isTimed(item) {
+        return TIMED.includes(item.exercise.tracking_type);
+    },
+    minutes(item) {
+        return item.target_seconds ? Math.floor(item.target_seconds / 60) : '';
+    },
+    seconds(item) {
+        return item.target_seconds ? item.target_seconds % 60 : '';
+    },
+    setTime(item, part, raw) {
+        item.target_seconds = durationFromInput(item.target_seconds, part, raw);
+    },
+    distance(item) {
+        return toDistance(item.target_distance_m);
+    },
+    setDistance(item, value) {
+        item.target_distance_m = fromDistance(value) || null;
+    },
     weight(item) {
         return toDisplay(item.target_weight_kg);
     },

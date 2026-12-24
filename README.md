@@ -1,29 +1,51 @@
 # Angkat — Gym Workout Planner & Log
 
-PWA mobile-first untuk merencanakan dan mencatat latihan gym. Semua fitur terbuka.
+Mobile-first PWA for planning and logging gym workouts. Every feature is free.
 
-- **Onboarding 11 langkah** menghasilkan plan mingguan yang deterministik
-  (`App\Services\PlanGenerator`): split dari frekuensi, set×reps dari tujuan,
-  filter alat, prioritas area fokus, hindari gerakan sesuai kendala, beban awal
-  dari estimasi 1RM (Epley).
-- **Sesi workout**: satu ketukan per set, rest timer (Wake Lock, getar, bunyi),
-  superset, tipe set (W/D/F), "sebelumnya" dari sesi terakhir, menu jeda.
-  Jalan penuh **offline** (IndexedDB + outbox, sync idempotent per `client_uuid`).
-- **Rekor otomatis** (beban, e1RM, volume set, reps) dan **Laporan**: total,
-  minggu ini + streak, heatmap otot 7/30 hari, volume mingguan, berat badan & BMI,
-  progres per gerakan, kalender riwayat.
-- **897 gerakan** dari free-exercise-db (public domain) + gerakan custom berfoto.
-- Export/import CSV (Hevy/Strong), kg/lbs, cm/ft, tema terang/gelap, ID/EN.
+- **11-step onboarding** produces a deterministic weekly plan
+  (`App\Services\PlanGenerator`): split from training frequency, sets × reps from
+  the goal, equipment filter, focus-area priority, exercises avoided for the
+  user's limitations, and starting weights from an estimated 1RM (Epley).
+- **Workout session**: one tap per set, rest timer (Wake Lock, vibration,
+  sound), supersets, set types (W/D/F), "previous" from the last session,
+  double progression, and a pause menu. Runs fully **offline** (IndexedDB +
+  outbox, idempotent sync per `client_uuid`).
+- **Automatic records** (max weight, e1RM, set volume, reps) and **Stats**:
+  totals, this week + streak, 7/30-day muscle heatmap, weekly volume, body
+  weight & BMI, per-exercise progress, and a history calendar, all in the
+  user's own timezone.
+- **897 exercises** from free-exercise-db (public domain), plus custom
+  exercises with photos.
+- CSV export/import (Hevy/Strong), kg/lbs, cm/ft, light/dark theme, English and
+  Indonesian.
 
-## Menjalankan
+## Stack
+
+Laravel 13 · PHP 8.3+ · MySQL 8 · Blade + Tailwind CSS v4 + Alpine.js ·
+Fortify · Chart.js · Dexie (IndexedDB) · Workbox · Pest
+
+## Running it
 
 ```bash
 composer install && npm install
-cp .env.example .env && php artisan key:generate   # isi kredensial DB_*
-php artisan migrate --seed      # tabel + otot + import 897 gerakan & gambar WebP
-php artisan storage:link        # foto gerakan custom
+cp .env.example .env && php artisan key:generate   # fill in the DB_* credentials
+php artisan migrate --seed      # tables + muscles + 897 exercises and WebP images
+php artisan storage:link        # custom exercise photos
 composer dev                    # server + queue + Vite
 ```
 
-Test: `./vendor/bin/pest` · Format: `./vendor/bin/pint` · Offline: `docs/OFFLINE.md`
-· Spesifikasi: `docs/SPEC.md`
+## Tests
+
+```bash
+./vendor/bin/pest     # PHP (SQLite in memory)
+npm run test:js       # JS: workout state, onboarding, offline sync outbox
+./vendor/bin/pint     # formatting
+```
+
+CI runs all three on every push (`.github/workflows/ci.yml`).
+
+## Docs
+
+- `docs/SPEC.md`: features, schema and domain rules
+- `docs/DESIGN.md`: the "Iron & Ember" design system
+- `docs/OFFLINE.md`: how offline sessions and sync work

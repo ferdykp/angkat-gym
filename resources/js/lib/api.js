@@ -50,8 +50,20 @@ export const fromDisplay = (value, unit = window.Angkat?.unit) => {
     return Math.round((unit === 'lbs' ? v / LBS : v) * 100) / 100;
 };
 
+const METERS = { km: 1000, mi: 1609.344 };
+
+/** meters (storage) -> km/mi display number, 2 decimals max. */
+export const toDistance = (m, unit = window.Angkat?.distUnit) => (m ? Math.round((m / (METERS[unit] ?? 1000)) * 100) / 100 : '');
+
+/** km/mi display number -> whole meters (storage). */
+export const fromDistance = (value, unit = window.Angkat?.distUnit) =>
+    value === '' || value === null || Number.isNaN(Number(value)) ? null : Math.round(Number(value) * (METERS[unit] ?? 1000));
+
 /** Number for display text (not inputs): locale decimal comma, max 1 decimal. */
 export const fmtNum = (v) => (v === null || v === undefined || v === '' ? '' : Number(v).toLocaleString(window.Angkat?.locale === 'en' ? 'en-US' : 'id-ID', { maximumFractionDigits: 1 }));
+
+/** Same cap as App\Support\Formula::E1RM_MAX_REPS: Epley is unreliable past 12 reps. */
+export const E1RM_MAX_REPS = 12;
 
 export const e1rm = (weight, reps) => (weight > 0 && reps > 0 ? Math.round(weight * (1 + reps / 30) * 2) / 2 : 0);
 

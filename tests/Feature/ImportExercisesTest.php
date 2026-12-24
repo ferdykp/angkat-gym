@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\ImportExercises;
 use App\Enums\TrackingType;
 use App\Models\Exercise;
 use Database\Seeders\MuscleSeeder;
@@ -50,4 +51,10 @@ it('is idempotent', function () {
 
     expect(Exercise::count())->toBe(3)
         ->and(Exercise::where('source_id', 'Pushups')->first()->muscles)->toHaveCount(2);
+});
+
+it('tracks distance for cardio that covers ground and only time for in-place moves', function () {
+    expect(ImportExercises::trackingType(['category' => 'cardio', 'name' => 'Running, Treadmill'], null))->toBe(TrackingType::DistanceDuration)
+        ->and(ImportExercises::trackingType(['category' => 'cardio', 'name' => 'Jumping Jacks'], null))->toBe(TrackingType::Duration)
+        ->and(ImportExercises::trackingType(['category' => 'stretching', 'name' => 'Hamstring Stretch'], null))->toBe(TrackingType::Duration);
 });

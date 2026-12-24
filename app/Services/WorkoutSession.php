@@ -77,6 +77,7 @@ class WorkoutSession
                         'weight_kg' => $step ? $last->weight_kg + $step : ($last?->weight_kg ?? $item->target_weight_kg),
                         'reps' => $step ? $item->target_reps : ($last?->reps ?? $item->target_reps),
                         'duration_seconds' => $last?->duration_seconds ?? $item->target_seconds,
+                        'distance_m' => $last?->distance_m ?? $item->target_distance_m,
                         'is_completed' => false,
                     ]);
                 }
@@ -144,6 +145,7 @@ class WorkoutSession
                             'weight_kg' => $set['weight_kg'] ?? null,
                             'reps' => $set['reps'] ?? null,
                             'duration_seconds' => $set['duration_seconds'] ?? null,
+                            'distance_m' => $set['distance_m'] ?? null,
                             'is_completed' => (bool) ($set['is_completed'] ?? false),
                             'completed_at' => isset($set['completed_at']) ? self::time($set['completed_at']) : null,
                         ];
@@ -165,23 +167,13 @@ class WorkoutSession
         }
     }
 
-    /** Recomputes stored totals after sets were removed outside a sync (e.g. a custom exercise was deleted). */
-    public function recalculate(iterable $workoutIds): void
-    {
-        foreach (Workout::withoutGlobalScopes()->whereIn('id', $workoutIds)->with('sets')->get() as $workout) {
-            $totals = $this->totals($workout);
-            $workout->update(['total_volume_kg' => $totals['volume'], 'total_sets' => $totals['sets']]);
-            $this->stats->flush($workout->user_id);
-        }
-    }
-
     /** @return array{volume: float, sets: int} */
     public function totals(Workout $workout): array
     {
         $sets = $workout->sets->filter->countsTowardVolume();
 
         return [
-            'volume' => round($sets->sum(fn ($s) => (float) $s->weight_kg * (int) $s->reps), 2),
+            'volume' => round($sets->sum->volume(), 2),
             'sets' => $sets->count(),
         ];
     }
@@ -244,11 +236,7 @@ class WorkoutSession
         $exercises = Exercise::with('muscles')->whereIn('id', $metaExercises->pluck('exercise_id'))->get()->keyBy('id');
         // Current records, so the browser can celebrate a PR the moment a set beats one.
         $records = PersonalRecord::withoutGlobalScopes()->where('user_id', $workout->user_id)
-            ->whereIn('exercise_id', $metaExercises->pluck('exercise_id'))->whereIn('type', [PrType::MaxWeight, PrType::E1rm])
-            ->get()->groupBy('exercise_id');
-        // Current records, so the browser can celebrate a PR the moment a set beats one.
-        $records = PersonalRecord::withoutGlobalScopes()->where('user_id', $workout->user_id)
-            ->whereIn('exercise_id', $metaExercises->pluck('exercise_id'))->whereIn('type', [PrType::MaxWeight, PrType::E1rm])
+            ->whereIn('exercise_id', $metaExercises->pluck('exercise_id'))->whereIn('type', [PrType::MaxWeight, PrType::E1rm, PrType::MaxDuration, PrType::MaxDistance])
             ->get()->groupBy('exercise_id');
         $previous = $workout->isFinished() ? [] : $this->previousSets($workout->user, $metaExercises->pluck('exercise_id')->all(), $workout->id);
 
@@ -276,18 +264,17 @@ class WorkoutSession
                     'note' => $e['note'] ?? null,
                     'superset_group' => $e['superset_group'] ?? null,
                     'progression' => $e['progression'] ?? null,
-                    'best' => [
-                        'weight' => (float) ($records[$e['exercise_id']] ?? collect())->firstWhere('type', PrType::MaxWeight)?->value,
-                        'e1rm' => (float) ($records[$e['exercise_id']] ?? collect())->firstWhere('type', PrType::E1rm)?->value,
-                    ],
+                    'best' => collect(['weight' => PrType::MaxWeight, 'e1rm' => PrType::E1rm, 'duration' => PrType::MaxDuration, 'distance' => PrType::MaxDistance])
+                        ->map(fn ($type) => (float) ($records[$e['exercise_id']] ?? collect())->firstWhere('type', $type)?->value)->all(),
                     'previous' => ($previous[$e['exercise_id']] ?? collect())->map(fn ($s) => [
-                        'weight_kg' => $s->weight_kg, 'reps' => $s->reps, 'duration_seconds' => $s->duration_seconds,
+                        'weight_kg' => $s->weight_kg, 'reps' => $s->reps, 'duration_seconds' => $s->duration_seconds, 'distance_m' => $s->distance_m,
                     ])->values(),
                     'sets' => ($setsByPosition[$position] ?? collect())->map(fn (WorkoutSet $s) => [
                         'set_type' => $s->set_type->value,
                         'weight_kg' => $s->weight_kg,
                         'reps' => $s->reps,
                         'duration_seconds' => $s->duration_seconds,
+                        'distance_m' => $s->distance_m,
                         'is_completed' => $s->is_completed,
                         'completed_at' => $s->completed_at?->toIso8601String(),
                     ])->values(),

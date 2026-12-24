@@ -6,8 +6,8 @@ use App\Enums\Equipment;
 use App\Http\Requests\ExerciseRequest;
 use App\Models\Exercise;
 use App\Models\Muscle;
+use App\Models\RoutineItem;
 use App\Models\WorkoutSet;
-use App\Services\WorkoutSession;
 use App\Services\WorkoutStats;
 use App\Support\Images;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +34,7 @@ class ExerciseController extends Controller
         ]);
 
         $items = Exercise::query()
+            ->whereNull('archived_at')
             ->with('muscles')
             ->when($data['q'] ?? null, function ($query, $q) {
                 foreach (preg_split('/\s+/', trim($q)) as $word) {
@@ -109,17 +110,22 @@ class ExerciseController extends Controller
         return redirect()->route('exercises.show', $exercise)->with('toast', __('Changes saved.'));
     }
 
-    public function destroy(Exercise $exercise, WorkoutSession $session): RedirectResponse
+    public function destroy(Exercise $exercise): RedirectResponse
     {
         $this->authorize('delete', $exercise);
 
-        // Its sets cascade away, so stored workout totals must be recomputed afterwards.
-        $workoutIds = WorkoutSet::where('exercise_id', $exercise->id)->distinct()->pluck('workout_id');
+        // Logged sets would cascade away with the exercise: archive it instead so history and records stay.
+        if (WorkoutSet::where('exercise_id', $exercise->id)->exists()) {
+            RoutineItem::where('exercise_id', $exercise->id)->delete();
+            $exercise->update(['archived_at' => now()]);
+
+            return redirect()->route('exercises')->with('toast', __('Exercise removed. Its logged history is kept.'));
+        }
+
         if ($exercise->photo_path) {
             Images::deletePhotos([$exercise->photo_path]);
         }
         $exercise->delete();
-        $session->recalculate($workoutIds);
 
         return redirect()->route('exercises')->with('toast', __('Exercise deleted.'));
     }
@@ -135,7 +141,7 @@ class ExerciseController extends Controller
             ->limit(8)
             ->pluck('workout_sets.exercise_id');
 
-        return Exercise::with('muscles')->whereIn('id', $ids)->get()
+        return Exercise::with('muscles')->whereNull('archived_at')->whereIn('id', $ids)->get()
             ->sortBy(fn ($e) => $ids->search($e->id))->map->toCard()->values()->all();
     }
 

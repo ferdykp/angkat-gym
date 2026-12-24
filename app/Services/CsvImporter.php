@@ -8,6 +8,7 @@ use App\Enums\WorkoutStatus;
 use App\Models\Exercise;
 use App\Models\User;
 use App\Models\Workout;
+use App\Support\Clock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -122,7 +123,7 @@ class CsvImporter
                     foreach ($exercise['sets'] as $i => $set) {
                         $workout->sets()->create($set + ['exercise_id' => $exerciseId, 'exercise_position' => $position, 'position' => $i, 'is_completed' => true, 'completed_at' => $w['finished_at']]);
                         if ($set['set_type'] !== SetType::Warmup->value) {
-                            $volume += ($set['weight_kg'] ?? 0) * ($set['reps'] ?? 0);
+                            $volume += max(0, $set['weight_kg'] ?? 0) * ($set['reps'] ?? 0);
                             $count++;
                         }
                     }
@@ -164,7 +165,8 @@ class CsvImporter
             $start->toIso8601String().'|'.$r['title'],
             ['title' => $r['title'], 'started_at' => $start->toDateTimeString(), 'finished_at' => $end->toDateTimeString(), 'duration_seconds' => max(0, (int) $start->diffInSeconds($end))],
             trim($r['exercise_title']),
-            $this->set($r['set_type'] ?? 'normal', $weight, $r['reps'] ?? null, $r['duration_seconds'] ?? null),
+            $this->set($r['set_type'] ?? 'normal', $weight, $r['reps'] ?? null, $r['duration_seconds'] ?? null,
+                isset($r['distance_km']) ? self::num($r['distance_km']) * 1000 : (isset($r['distance_miles']) ? self::num($r['distance_miles']) * 1609.344 : null)),
         ];
     }
 
@@ -183,11 +185,12 @@ class CsvImporter
             $start->toIso8601String().'|'.$r['workout name'],
             ['title' => $r['workout name'] ?? '', 'started_at' => $start->toDateTimeString(), 'finished_at' => $start->copy()->addSeconds($duration)->toDateTimeString(), 'duration_seconds' => $duration],
             trim($r['exercise name']),
-            $this->set(['W' => 'warmup', 'D' => 'drop', 'F' => 'failure'][$order] ?? 'normal', $rowUnit === 'lbs' ? self::lbs($weight) : $weight, $r['reps'] ?? null, $r['seconds'] ?? null),
+            $this->set(['W' => 'warmup', 'D' => 'drop', 'F' => 'failure'][$order] ?? 'normal', $rowUnit === 'lbs' ? self::lbs($weight) : $weight, $r['reps'] ?? null, $r['seconds'] ?? null,
+                self::num($r['distance'] ?? '') * (['mi' => 1609.344, 'm' => 1][Str::lower($r['distance unit'] ?? '')] ?? 1000)),
         ];
     }
 
-    private function set(string $type, ?float $weight, $reps, $seconds): array
+    private function set(string $type, ?float $weight, $reps, $seconds, ?float $meters = null): array
     {
         $type = ['dropset' => 'drop', 'warm_up' => 'warmup'][$type] ?? $type;
 
@@ -196,6 +199,7 @@ class CsvImporter
             'weight_kg' => $weight ? round($weight, 2) : null,
             'reps' => is_numeric($reps) && $reps > 0 ? (int) $reps : null,
             'duration_seconds' => is_numeric($seconds) && $seconds > 0 ? (int) $seconds : null,
+            'distance_m' => $meters > 0 ? (int) round($meters) : null,
         ];
     }
 
@@ -207,6 +211,7 @@ class CsvImporter
             'name' => Str::limit($exercise['name'], 117),
             'category' => 'strength',
             'tracking_type' => match (true) {
+                $sets->contains(fn ($s) => $s['distance_m']) => TrackingType::DistanceDuration,
                 $sets->contains(fn ($s) => $s['weight_kg']) => TrackingType::WeightReps,
                 $sets->contains(fn ($s) => $s['reps']) => TrackingType::BodyweightReps,
                 default => TrackingType::Duration,
@@ -219,7 +224,8 @@ class CsvImporter
     {
         $value = trim(str_replace(',', '', $value));
 
-        return $value === '' ? null : rescue(fn () => Carbon::parse($value), null, false);
+        // Exported times are the user's wall clock; store them in the app zone like every other datetime.
+        return $value === '' ? null : rescue(fn () => Carbon::parse($value, Clock::tz())->setTimezone(config('app.timezone')), null, false);
     }
 
     private static function num(?string $value): ?float

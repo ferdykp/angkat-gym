@@ -121,7 +121,11 @@ class ImportExercises extends Command
         $timed = in_array($row['category'] ?? null, ['cardio', 'stretching'], true)
             || preg_match('/\b(plank|hold|wall sit|isometric)\b/i', $row['name']);
 
+        // Cardio that covers ground (run, row, ride, swim…) also logs distance; in-place moves only time.
+        $inPlace = preg_match('/\b(burpee|butt kick|high knee|jumping jack|rope jump|shadow box)/i', $row['name']);
+
         return match (true) {
+            ($row['category'] ?? null) === 'cardio' && ! $inPlace => TrackingType::DistanceDuration,
             (bool) $timed => TrackingType::Duration,
             $equipment === Equipment::Bodyweight || $equipment === null => TrackingType::BodyweightReps,
             default => TrackingType::WeightReps,

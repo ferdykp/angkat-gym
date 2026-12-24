@@ -1,5 +1,5 @@
-import { api, toast } from './api';
-import { db } from './db';
+import { api, toast } from './api.js';
+import { db } from './db.js';
 
 /**
  * Outbox keyed by workout uuid: only the latest write per workout matters because

@@ -3,10 +3,13 @@
     $client = [
         'user' => auth()->id(),
         'unit' => $profile->weight_unit ?? 'kg',
+        'distUnit' => \App\Support\Units::distanceUnit(),
         'sound' => $profile->sound_enabled ?? true,
         'vibrate' => $profile->vibration_enabled ?? true,
         'restDefault' => $profile->default_rest_seconds ?? 90,
         'locale' => app()->getLocale(),
+        // Only once a profile exists; app.js keeps it in step with the device zone.
+        'timezone' => $profile ? ($profile->timezone ?? '') : null,
         'i18n' => [
             'replaceSession' => __('You have an unfinished session. Discard it and start a new one? (Cancel = resume the old one)'),
             'freeWorkout' => __('Free workout'),

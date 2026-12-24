@@ -1,10 +1,13 @@
 <?php
 
 use App\Enums\RoutineSource;
+use App\Enums\TrackingType;
 use App\Models\Exercise;
 use App\Models\Routine;
 use App\Models\User;
 use App\Models\Workout;
+use App\Models\WorkoutSet;
+use App\Services\CsvImporter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -111,4 +114,34 @@ it('shows translated Fortify status messages and a password visibility toggle', 
     $this->actingAs($this->user)->withSession(['status' => 'password-updated'])->get('/me')
         ->assertSee('Password updated.')->assertDontSee('password-updated')
         ->assertSee('Show password');
+});
+
+it('stores the device timezone sent by the browser', function () {
+    $user = onboardedUser();
+    $this->actingAs($user)->putJson('/me/settings', ['timezone' => 'Asia/Calcutta'])->assertNoContent();
+    expect($user->profile->fresh()->timezone)->toBe('Asia/Calcutta');
+
+    $this->putJson('/me/settings', ['timezone' => 'Mars/Olympus'])->assertUnprocessable();
+});
+
+it('rate limits CSV imports', function () {
+    $this->actingAs(onboardedUser());
+    foreach (range(1, 10) as $i) {
+        $this->post('/me/import')->assertRedirect();
+    }
+    $this->post('/me/import')->assertTooManyRequests();
+});
+
+it('imports Hevy distance as a cardio exercise and exports it back', function () {
+    $csv = implode(',', CsvImporter::EXPORT_HEADER)."\n"
+        ."Run,2026-11-02 07:00:00,2026-11-02 07:30:00,,Easy Jog,,,0,normal,,,5.2,1800,\n";
+
+    $token = $this->actingAs($this->user)->post('/me/import', ['file' => UploadedFile::fake()->createWithContent('hevy.csv', $csv), 'unit' => 'kg'])
+        ->assertOk()->viewData('token');
+    $this->post('/me/import/confirm', ['token' => $token]);
+
+    $set = WorkoutSet::sole();
+    expect($set->distance_m)->toBe(5200)->and($set->duration_seconds)->toBe(1800)
+        ->and(Exercise::where('user_id', $this->user->id)->value('tracking_type'))->toBe(TrackingType::DistanceDuration)
+        ->and($this->get('/me/export')->streamedContent())->toContain(',5.2,1800,');
 });

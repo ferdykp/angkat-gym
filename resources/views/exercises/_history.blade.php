@@ -17,9 +17,7 @@
                         <dt class="kicker flex items-center gap-1.5 text-[11px]"><x-icon name="trophy" class="size-3.5 text-gold" :duo="true" />{{ $record['label'] }}</dt>
                         <dd class="mt-2">
                             <span class="stat block text-[28px]">
-                                @if ($record['type'] === 'max_reps') {{ (int) $record['value'] }} reps
-                                @elseif ($record['type'] === 'set_volume') {{ \App\Support\Units::volume($record['value']) }}
-                                @else {{ \App\Support\Units::weight($record['value']) }} @endif
+                                {{ \App\Enums\PrType::from($record['type'])->format($record['value']) }}
                             </span>
                             @if ($record['weight_kg'])<span class="mt-1 block text-xs text-muted tabular-nums">{{ \App\Support\Units::weight($record['weight_kg']) }} × {{ $record['reps'] }}</span>@endif
                         </dd>
@@ -28,7 +26,7 @@
             </dl>
         </section>
     @endif
-    @if ($exercise->tracking_type->value !== 'duration')
+    @if (! $exercise->tracking_type->isTimed())
         <section>
             <h2 class="section-title">{{ __('Estimated 1RM') }} ({{ $unit }})</h2>
             <div class="card p-4" x-data="chart(@js([
@@ -55,7 +53,7 @@
                     <span class="flex items-baseline justify-between gap-3"><span class="block font-medium break-words">{{ $session['workout'] }}</span><span class="shrink-0 text-[13px] text-muted">{{ \Illuminate\Support\Carbon::parse($session['date'])->translatedFormat('j M Y') }}</span></span>
                     <span class="mt-1 block text-sm text-muted tabular-nums">
                         @foreach ($session['sets'] as $set)
-                            <span @class(['opacity-60' => $set['type'] === 'warmup'])>@if ($set['duration_seconds'] && ! $set['reps']){{ $set['duration_seconds'] }} {{ __('s') }}@else{{ $set['weight_kg'] ? \App\Support\Units::weight($set['weight_kg']).' × ' : '' }}{{ $set['reps'] }}@endif</span>@if (! $loop->last)<span aria-hidden="true"> · </span>@endif
+                            <span @class(['opacity-60' => $set['type'] === 'warmup'])>{{ \App\Support\Units::set($exercise->tracking_type, $set['weight_kg'], $set['reps'], $set['duration_seconds'], $set['distance_m'] ?? null) }}</span>@if (! $loop->last)<span aria-hidden="true"> · </span>@endif
                         @endforeach
                     </span>
                     </span>

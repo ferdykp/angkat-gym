@@ -20,6 +20,7 @@ class WorkoutSet extends Model
         return [
             'set_type' => SetType::class,
             'weight_kg' => 'float',
+            'distance_m' => 'integer',
             'is_completed' => 'boolean',
             'completed_at' => 'datetime',
         ];
@@ -33,6 +34,12 @@ class WorkoutSet extends Model
     public function exercise(): BelongsTo
     {
         return $this->belongsTo(Exercise::class);
+    }
+
+    /** weight × reps; assisted sets (negative weight) add nothing. */
+    public function volume(): float
+    {
+        return max(0.0, (float) $this->weight_kg) * (int) $this->reps;
     }
 
     public function countsTowardVolume(): bool

@@ -42,8 +42,9 @@ Baca keduanya sebelum mengerjakan fitur baru.
 - Estimasi 1RM (Epley): `weight * (1 + reps / 30)`, dibulatkan 0,5 kg.
 - BMI: `weight_kg / (height_m ^ 2)`, 1 desimal.
 - Volume: jumlah `weight * reps` dari set yang `is_completed` dan
-  `set_type != warmup`.
-- Jenis PR: `max_weight`, `e1rm`, `set_volume`, `max_reps`. Dihitung saat
+  `set_type != warmup`; beban negatif (bantuan/assisted) dihitung 0.
+- Jenis PR: `max_weight`, `e1rm` (hanya set ≤ 12 reps), `set_volume`, `max_reps`,
+  `max_duration`, `max_distance`. Dihitung saat
   workout di-FINISH, disimpan di `personal_records` (unik per user, exercise,
   type).
 - Status workout: `active` → `paused` (Away for a while) → `active` →

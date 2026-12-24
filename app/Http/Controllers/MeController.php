@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Middleware\SetLocale;
 use App\Http\Requests\ProfileRequest;
 use App\Services\PlanGenerator;
+use App\Support\Clock;
 use App\Support\Images;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -49,7 +51,7 @@ class MeController extends Controller
         $profile->update($attributes);
 
         if ($oldWeight !== $profile->weight_kg) {
-            $user->bodyMeasurements()->updateOrCreate(['measured_on' => today()], ['weight_kg' => $profile->weight_kg]);
+            $user->bodyMeasurements()->updateOrCreate(['measured_on' => Clock::now()->startOfDay()], ['weight_kg' => $profile->weight_kg]);
         }
 
         if ($request->boolean('regenerate')) {
@@ -68,7 +70,7 @@ class MeController extends Controller
         return redirect()->route('onboarding.result')->with('toast', __('New plan created. The old plan was archived.'));
     }
 
-    public function updateSettings(Request $request): RedirectResponse
+    public function updateSettings(Request $request): RedirectResponse|Response
     {
         $data = $request->validate([
             'weight_unit' => ['sometimes', Rule::in(['kg', 'lbs'])],
@@ -79,13 +81,15 @@ class MeController extends Controller
             'week_starts_on' => ['sometimes', Rule::in([0, 1])],
             'theme' => ['sometimes', Rule::in(['system', 'light', 'dark'])],
             'locale' => ['sometimes', Rule::in(SetLocale::SUPPORTED)],
+            // Sent by the browser (app.js) whenever the device zone differs; all_with_bc accepts Chrome's "Asia/Calcutta".
+            'timezone' => ['sometimes', 'timezone:all_with_bc'],
         ]);
         $request->user()->profile->update($data);
         if (isset($data['locale'])) {
             app()->setLocale($data['locale']);
         }
 
-        return back()->with('toast', __('Settings saved.'));
+        return $request->expectsJson() ? response()->noContent() : back()->with('toast', __('Settings saved.'));
     }
 
     public function destroy(Request $request): RedirectResponse

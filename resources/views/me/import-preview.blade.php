@@ -10,7 +10,7 @@
         <div><dt class="text-[13px] text-muted">{{ __('Set') }}</dt><dd class="stat">{{ $sets }}</dd></div>
         <div><dt class="text-[13px] text-muted">{{ __('Matched exercises') }}</dt><dd class="stat">{{ $matched }}</dd></div>
     </dl>
-    <p class="mb-6 px-1 text-[13px] text-muted">{{ __('Range: :from – :to', ['from' => \Illuminate\Support\Carbon::parse($workouts->first()['started_at'])->translatedFormat('j M Y'), 'to' => \Illuminate\Support\Carbon::parse($workouts->last()['started_at'])->translatedFormat('j M Y')]) }}</p>
+    <p class="mb-6 px-1 text-[13px] text-muted">{{ __('Range: :from – :to', ['from' => \App\Support\Clock::local(\Illuminate\Support\Carbon::parse($workouts->first()['started_at']))->translatedFormat('j M Y'), 'to' => \App\Support\Clock::local(\Illuminate\Support\Carbon::parse($workouts->last()['started_at']))->translatedFormat('j M Y')]) }}</p>
 
     @if ($unmatched->isNotEmpty())
         <h2 class="section-title">{{ trans_choice(':count new exercise will be created as custom|:count new exercises will be created as custom', $unmatched->count()) }}</h2>
@@ -21,7 +21,7 @@
     <div class="list-group mb-28">
         @foreach ($workouts->reverse()->take(10) as $w)
             <div class="px-4 py-3">
-                <div class="flex justify-between gap-3"><p class="font-medium break-words">{{ $w['title'] }}</p><p class="shrink-0 text-[13px] text-muted">{{ \Illuminate\Support\Carbon::parse($w['started_at'])->translatedFormat('j M Y') }}</p></div>
+                <div class="flex justify-between gap-3"><p class="font-medium break-words">{{ $w['title'] }}</p><p class="shrink-0 text-[13px] text-muted">{{ \App\Support\Clock::local(\Illuminate\Support\Carbon::parse($w['started_at']))->translatedFormat('j M Y') }}</p></div>
                 <p class="mt-0.5 text-[13px] text-muted break-words">{{ collect($w['exercises'])->map(fn ($e) => count($e['sets']).'× '.$e['name'])->join(' · ') }}</p>
             </div>
         @endforeach

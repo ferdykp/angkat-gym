@@ -11,6 +11,7 @@ import { pendingDelete, startAutoSync } from './lib/sync';
 import { startWorkout } from './lib/workout';
 import { openSessions } from './lib/db';
 import { installPrompt } from './lib/pwa';
+import { api } from './lib/api';
 import './lib/nav';
 
 window.startWorkout = startWorkout;
@@ -31,3 +32,9 @@ window.Alpine = Alpine;
 Alpine.start();
 
 if (window.Angkat?.user) startAutoSync();
+
+// "Today", weeks and the calendar follow the device zone; offline failures retry on the next page load.
+const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+if (typeof window.Angkat?.timezone === 'string' && tz && window.Angkat.timezone !== tz && navigator.onLine) {
+    api('/me/settings', { method: 'PUT', body: { timezone: tz } }).catch(() => {});
+}

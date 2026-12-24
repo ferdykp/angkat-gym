@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\WorkoutStats;
+use App\Support\Clock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -12,7 +13,8 @@ class ReportController extends Controller
     public function index(Request $request, WorkoutStats $stats): View
     {
         $user = $request->user();
-        $month = rescue(fn () => Carbon::createFromFormat('Y-m', (string) $request->query('month'))->startOfMonth(), now()->startOfMonth(), false);
+        // "!" resets the unparsed day to 1, so ?month=2026-02 on the 31st does not overflow into March.
+        $month = rescue(fn () => Carbon::createFromFormat('!Y-m', (string) $request->query('month'), Clock::tz()), Clock::now()->startOfMonth(), false);
 
         return view('report.index', [
             'profile' => $user->profile,

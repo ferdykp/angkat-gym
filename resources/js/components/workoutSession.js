@@ -1,7 +1,7 @@
-import { api, e1rm, fmtClock, fmtNum, fromDisplay, toast, toDisplay } from '../lib/api';
+import { api, e1rm, E1RM_MAX_REPS, fmtClock, fmtNum, fromDisplay, fromDistance, toast, toDisplay, toDistance } from '../lib/api';
 import { db, deleteSession, getSession, saveSession } from '../lib/db';
 import { enqueue } from '../lib/sync';
-import { clampField, elapsedSeconds, toPayload } from '../lib/state';
+import { ASSIST_KG, clampField, durationFromInput, elapsedSeconds, toPayload } from '../lib/state';
 import { persist } from '../lib/workout';
 
 const t = (key) => window.Angkat.i18n[key] ?? key;
@@ -11,6 +11,7 @@ const blankSet = (from = {}) => ({
     weight_kg: from.weight_kg ?? null,
     reps: from.reps ?? null,
     duration_seconds: from.duration_seconds ?? null,
+    distance_m: from.distance_m ?? null,
     is_completed: false,
     completed_at: null,
 });
@@ -36,6 +37,7 @@ export default ({ showGuide = false } = {}) => ({
     _wake: null,
     _audio: null,
     _beeped: false,
+    _timerBeeped: false,
 
     async init() {
         const id = new URLSearchParams(location.search).get('id');
@@ -62,7 +64,10 @@ export default ({ showGuide = false } = {}) => ({
         this.save();
 
         setInterval(() => (this.now = Date.now()), 500);
-        this.$watch('now', () => this.tickRest());
+        this.$watch('now', () => {
+            this.tickRest();
+            this.tickSetTimer();
+        });
         this.wakeLock();
         document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.wakeLock());
         addEventListener('exercises-picked', (e) => this.onPicked(e.detail));
@@ -88,7 +93,7 @@ export default ({ showGuide = false } = {}) => ({
                 sets++;
                 if (!set.is_completed) continue;
                 done++;
-                if (set.set_type !== 'warmup') volume += (set.weight_kg || 0) * (set.reps || 0);
+                if (set.set_type !== 'warmup') volume += Math.max(0, set.weight_kg || 0) * (set.reps || 0); // assisted (negative) adds nothing
             }
         }
         return { volume: Math.round(volume), sets, done };
@@ -122,11 +127,37 @@ export default ({ showGuide = false } = {}) => ({
         if (set.set_type === 'failure') return 'F';
         return e.sets.slice(0, i + 1).filter((s) => s.set_type !== 'warmup').length;
     },
+    get distUnit() {
+        return window.Angkat.distUnit;
+    },
+    type(e) {
+        return e.exercise?.tracking_type ?? 'weight_reps';
+    },
+    isTimed(e) {
+        return ['duration', 'distance_duration'].includes(this.type(e));
+    },
+    /** One set as text: "60 kg × 8", "1:30" or "5 km · 30:00". */
+    setText(e, set) {
+        const time = set.duration_seconds ? fmtClock(set.duration_seconds) : '';
+        if (this.type(e) === 'duration') return time;
+        if (this.type(e) === 'distance_duration') return [set.distance_m ? `${fmtNum(toDistance(set.distance_m))} ${this.distUnit}` : '', time].filter(Boolean).join(' · ');
+        return [set.weight_kg ? `${fmtNum(toDisplay(set.weight_kg))} ${this.unit}` : '', set.reps ? `× ${set.reps}` : ''].filter(Boolean).join(' ');
+    },
     previousLabel(e, i) {
         const p = e.previous?.[i];
         if (!p) return '—';
-        if (e.exercise?.tracking_type === 'duration') return p.duration_seconds ? `${p.duration_seconds}s` : '—';
+        if (this.isTimed(e)) return this.setText(e, p) || '—';
         return p.weight_kg ? `${fmtNum(toDisplay(p.weight_kg))}×${p.reps ?? '—'}` : `${p.reps ?? '—'}`;
+    },
+    // Duration inputs: whole minutes + seconds for holds; decimal minutes next to a distance (cardio).
+    minutes(seconds) {
+        return seconds === null || seconds === undefined ? '' : Math.floor(seconds / 60);
+    },
+    seconds(seconds) {
+        return seconds === null || seconds === undefined ? '' : seconds % 60;
+    },
+    cardioMinutes(seconds) {
+        return seconds ? Math.round((seconds / 60) * 10) / 10 : '';
     },
 
     // ---------- persistence ----------
@@ -143,11 +174,24 @@ export default ({ showGuide = false } = {}) => ({
     fmt(v) {
         return fmtNum(v);
     },
+    fmtClock(seconds) {
+        return fmtClock(seconds);
+    },
+    toDistance(m) {
+        return toDistance(m);
+    },
     weight(set) {
         return toDisplay(set.weight_kg);
     },
     setField(e, si, field, raw) {
-        const value = clampField(field, field === 'weight_kg' ? fromDisplay(raw) : raw === '' ? null : parseInt(raw, 10) || 0);
+        const parsed = field === 'weight_kg' ? fromDisplay(raw) : field === 'distance_m' ? fromDistance(raw) : raw === '' ? null : parseInt(raw, 10) || 0;
+        // Bodyweight exercises take a negative weight as assistance (assisted pull-up/dip machine).
+        this.setValue(e, si, field, clampField(field, parsed, field === 'weight_kg' && this.type(e) === 'bodyweight_reps' ? -ASSIST_KG : 0));
+    },
+    setDuration(e, si, part, raw) {
+        this.setValue(e, si, 'duration_seconds', durationFromInput(e.sets[si].duration_seconds, part, raw));
+    },
+    setValue(e, si, field, value) {
         const old = e.sets[si][field];
         e.sets[si][field] = value;
         // Carry the new value forward to later untouched sets that still had the old value.
@@ -159,7 +203,7 @@ export default ({ showGuide = false } = {}) => ({
     usePrevious(e, si) {
         const p = e.previous?.[si];
         if (!p || e.sets[si].is_completed) return;
-        Object.assign(e.sets[si], { weight_kg: p.weight_kg, reps: p.reps, duration_seconds: p.duration_seconds });
+        Object.assign(e.sets[si], { weight_kg: p.weight_kg, reps: p.reps, duration_seconds: p.duration_seconds, distance_m: p.distance_m ?? null });
         this.save();
     },
     toggleSet(e, si) {
@@ -173,6 +217,7 @@ export default ({ showGuide = false } = {}) => ({
                 set.weight_kg ??= p.weight_kg;
                 set.reps ??= p.reps;
                 set.duration_seconds ??= p.duration_seconds;
+                set.distance_m ??= p.distance_m ?? null;
             }
             this.buzz(30);
             this.checkRecord(e, set);
@@ -180,19 +225,25 @@ export default ({ showGuide = false } = {}) => ({
         }
         this.save();
     },
-    /** Celebrate a set that beats the stored heaviest weight or e1RM (only when there is history to beat). */
+    /** Celebrate a set that beats a stored record: weight, e1RM, time or distance (only when there is history to beat). */
     checkRecord(e, set) {
-        if (set.set_type === 'warmup' || !(set.weight_kg > 0) || !(set.reps > 0)) return;
-        const best = (e.best ??= { weight: 0, e1rm: 0 });
-        const had = best.weight > 0 || best.e1rm > 0;
-        const est = e1rm(set.weight_kg, set.reps);
-        if (set.weight_kg <= best.weight && est <= best.e1rm) return;
-        best.weight = Math.max(best.weight, set.weight_kg);
-        best.e1rm = Math.max(best.e1rm, est);
+        if (set.set_type === 'warmup') return;
+        const lifted = set.weight_kg > 0 && set.reps > 0;
+        const candidates = {
+            weight: lifted ? set.weight_kg : 0,
+            e1rm: lifted && set.reps <= E1RM_MAX_REPS ? e1rm(set.weight_kg, set.reps) : 0,
+            duration: set.duration_seconds || 0,
+            distance: set.distance_m || 0,
+        };
+        const best = (e.best ??= {});
+        const had = Object.values(best).some((v) => v > 0);
+        const beaten = Object.keys(candidates).filter((k) => candidates[k] > (best[k] || 0));
+        if (!beaten.length) return;
+        beaten.forEach((k) => (best[k] = candidates[k]));
         if (!had) return;
         set.pr = true;
         this.buzz([60, 40, 60, 40, 120]);
-        toast(`${t('newRecord')}: ${e.exercise?.name ?? ''} · ${fmtNum(toDisplay(set.weight_kg))} ${this.unit} × ${set.reps}`, 'trophy');
+        toast(`${t('newRecord')}: ${e.exercise?.name ?? ''} · ${this.setText(e, set)}`, 'trophy');
     },
     afterComplete(e) {
         const idx = this.s.exercises.indexOf(e);
@@ -230,6 +281,7 @@ export default ({ showGuide = false } = {}) => ({
                 weight_kg: set.weight_kg ?? p?.weight_kg ?? null,
                 reps: set.reps ?? p?.reps ?? null,
                 duration_seconds: set.duration_seconds ?? p?.duration_seconds ?? null,
+                distance_m: set.distance_m ?? p?.distance_m ?? null,
             });
             this.checkRecord(e, set);
         });
@@ -247,6 +299,8 @@ export default ({ showGuide = false } = {}) => ({
     },
     applySetType(type) {
         const { ei, si } = this.setTarget;
+        // Indexes shift on delete, so a running set timer on this exercise is dropped.
+        if (type === 'delete' && this.s.set_timer?.key === this.s.exercises[ei].key) this.s.set_timer = null;
         if (type === 'delete') this.s.exercises[ei].sets.splice(si, 1);
         else this.s.exercises[ei].sets[si].set_type = type;
         this.sheet = null;
@@ -265,7 +319,7 @@ export default ({ showGuide = false } = {}) => ({
         } else if (context === 'session-replace' && this.ti !== null && exercises[0]) {
             const entry = this.s.exercises[this.ti];
             Object.assign(entry, { exercise: exercises[0], exercise_id: exercises[0].id, previous: [] });
-            entry.sets.forEach((set) => Object.assign(set, { weight_kg: null, reps: null, duration_seconds: null, is_completed: false, completed_at: null }));
+            entry.sets.forEach((set) => Object.assign(set, { weight_kg: null, reps: null, duration_seconds: null, distance_m: null, is_completed: false, completed_at: null }));
             this.loadPrevious(entry);
             this.ti = null;
         }
@@ -279,8 +333,8 @@ export default ({ showGuide = false } = {}) => ({
             entry.previous = last;
             entry.sets.forEach((set, i) => {
                 const p = last[i] ?? last.at(-1);
-                if (p && !set.is_completed && set.weight_kg === null && set.reps === null) {
-                    Object.assign(set, { weight_kg: p.weight_kg, reps: p.reps, duration_seconds: p.duration_seconds });
+                if (p && !set.is_completed && set.weight_kg === null && set.reps === null && !set.duration_seconds && !set.distance_m) {
+                    Object.assign(set, { weight_kg: p.weight_kg, reps: p.reps, duration_seconds: p.duration_seconds, distance_m: p.distance_m ?? null });
                 }
             });
             this.save();
@@ -288,6 +342,7 @@ export default ({ showGuide = false } = {}) => ({
     },
     removeExercise(i) {
         if (!confirm(t('removeExercise'))) return;
+        if (this.s.set_timer?.key === this.s.exercises[i].key) this.s.set_timer = null;
         this.s.exercises.splice(i, 1);
         this.menu = null;
         this.save();
@@ -302,6 +357,48 @@ export default ({ showGuide = false } = {}) => ({
     },
     toggleOpen(e) {
         this.openKey = this.openKey === e.key ? null : e.key;
+    },
+
+    // ---------- set timer (timed exercises) ----------
+    // Counts up from the tap; beeps once at the target (the set's planned time), logs the time on Stop.
+    startSetTimer(e) {
+        const si = this.nextSetIndex(e);
+        if (si < 0) return;
+        const set = e.sets[si];
+        this.s.rest_end = null;
+        this.s.set_timer = { key: e.key, si, started_at: Date.now(), target: set.duration_seconds ?? e.previous?.[si]?.duration_seconds ?? null };
+        this._timerBeeped = false;
+        this.audio();
+        this.save();
+    },
+    get setTimerSeconds() {
+        return this.s?.set_timer ? Math.max(0, Math.floor((this.now - this.s.set_timer.started_at) / 1000)) : 0;
+    },
+    setTimerFor(e) {
+        return this.s?.set_timer?.key === e.key ? this.s.set_timer : null;
+    },
+    stopSetTimer() {
+        const timer = this.s.set_timer;
+        if (!timer) return;
+        const seconds = Math.max(1, Math.floor((Date.now() - timer.started_at) / 1000));
+        this.s.set_timer = null;
+        const e = this.s.exercises.find((x) => x.key === timer.key);
+        const set = e?.sets[timer.si];
+        if (!set) return this.save();
+        set.duration_seconds = clampField('duration_seconds', seconds);
+        if (set.is_completed) this.save();
+        else this.toggleSet(e, timer.si);
+    },
+    cancelSetTimer() {
+        this.s.set_timer = null;
+        this.save();
+    },
+    tickSetTimer() {
+        const target = this.s?.set_timer?.target;
+        if (!target || this._timerBeeped || this.setTimerSeconds < target) return;
+        this._timerBeeped = true;
+        this.buzz([200, 100, 200]);
+        this.beep();
     },
 
     // ---------- rest timer ----------
@@ -347,12 +444,12 @@ export default ({ showGuide = false } = {}) => ({
         const i = this.nextSetIndex(e);
         const set = e.sets[i] ?? {};
         const p = e.previous?.[i] ?? {};
-        const weight = set.weight_kg ?? p.weight_kg;
-        const reps = set.reps ?? p.reps;
-        const seconds = set.duration_seconds ?? p.duration_seconds;
-        const target = e.exercise?.tracking_type === 'duration'
-            ? (seconds ? `${seconds}s` : '')
-            : [weight ? `${fmtNum(toDisplay(weight))} ${this.unit}` : '', reps ? `× ${reps}` : ''].filter(Boolean).join(' ');
+        const target = this.setText(e, {
+            weight_kg: set.weight_kg ?? p.weight_kg,
+            reps: set.reps ?? p.reps,
+            duration_seconds: set.duration_seconds ?? p.duration_seconds,
+            distance_m: set.distance_m ?? p.distance_m,
+        });
         return [e.exercise?.name, `${t('set')} ${i + 1}`, target].filter(Boolean).join(' · ');
     },
     async notifyRestOver() {
@@ -418,6 +515,7 @@ export default ({ showGuide = false } = {}) => ({
         this.s.resumed_at = null;
         this.s.status = 'paused';
         this.s.rest_end = null;
+        this.s.set_timer = null;
         this.s.elapsed_seconds = Math.floor(this.s.base_seconds);
         await saveSession(JSON.parse(JSON.stringify(this.s)));
         await persist(JSON.parse(JSON.stringify(this.s)));
@@ -426,7 +524,7 @@ export default ({ showGuide = false } = {}) => ({
     restart() {
         if (!confirm(t('restartConfirm'))) return;
         this.s.exercises.forEach((e) => e.sets.forEach((set) => Object.assign(set, { is_completed: false, completed_at: null })));
-        Object.assign(this.s, { base_seconds: 0, resumed_at: Date.now(), rest_end: null });
+        Object.assign(this.s, { base_seconds: 0, resumed_at: Date.now(), rest_end: null, set_timer: null });
         this.openKey = this.s.exercises[0]?.key ?? null;
         this.pauseMenu = false;
         this.save();
@@ -458,6 +556,7 @@ export default ({ showGuide = false } = {}) => ({
         this.s.base_seconds = this.s.elapsed_seconds;
         this.s.resumed_at = null;
         this.s.rest_end = null;
+        this.s.set_timer = null;
         this.s.status = 'finished';
         this.s.finished_at = new Date().toISOString();
         const snapshot = JSON.parse(JSON.stringify(this.s));

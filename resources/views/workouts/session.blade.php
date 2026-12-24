@@ -59,10 +59,12 @@
                             <div class="kicker grid grid-cols-[2rem_1fr_3.75rem_3.75rem_2.75rem] items-center gap-1.5 max-[359px]:grid-cols-[2rem_1fr_1fr_2.75rem] min-[380px]:grid-cols-[2.25rem_1fr_4.5rem_4.5rem_2.75rem] min-[380px]:gap-2 px-3 pt-3 pb-1 text-[11px]" aria-hidden="true">
                                 <span class="text-center">{{ __('Set') }}</span>
                                 <span class="max-[359px]:hidden">{{ __('Previous') }}</span>
-                                <template x-if="e.exercise?.tracking_type !== 'duration'">
-                                    <span class="contents"><span class="text-center" x-text="(e.exercise?.tracking_type === 'bodyweight_reps' ? '+' : '') + unit"></span><span class="text-center">{{ __('Reps') }}</span></span>
+                                <template x-if="!isTimed(e)">
+                                    <span class="contents"><span class="text-center" x-text="(type(e) === 'bodyweight_reps' ? '±' : '') + unit"
+                                          :title="type(e) === 'bodyweight_reps' ? @js(__('Added weight; negative = assistance (assisted pull-up)')) : null"></span><span class="text-center">{{ __('Reps') }}</span></span>
                                 </template>
-                                <template x-if="e.exercise?.tracking_type === 'duration'"><span class="col-span-2 text-center">{{ __('Seconds') }}</span></template>
+                                <template x-if="type(e) === 'duration'"><span class="contents"><span class="text-center">{{ __('Min') }}</span><span class="text-center">{{ __('Sec') }}</span></span></template>
+                                <template x-if="type(e) === 'distance_duration'"><span class="contents"><span class="text-center" x-text="distUnit"></span><span class="text-center">{{ __('Min') }}</span></span></template>
                                 <span></span>
                             </div>
                             <template x-for="(set, si) in e.sets" :key="si">
@@ -76,9 +78,10 @@
                                         <x-icon name="trophy" class="size-4 shrink-0 animate-[trophy_700ms_var(--ease-out)] text-gold" :duo="true" x-show="set.pr" x-cloak />
                                         <span class="block  break-words" x-text="previousLabel(e, si)"></span>
                                     </button>
-                                    <template x-if="e.exercise?.tracking_type !== 'duration'">
+                                    <template x-if="!isTimed(e)">
                                         <span class="contents">
-                                            <input type="number" inputmode="decimal" step="0.5" min="0" class="num-input" :class="set.is_completed && 'bg-transparent'"
+                                            {{-- Bodyweight: no inputmode/min so iOS shows a keyboard with "−" for assistance. --}}
+                                            <input type="number" step="0.5" :inputmode="type(e) === 'bodyweight_reps' ? null : 'decimal'" :min="type(e) === 'bodyweight_reps' ? null : 0" class="num-input" :class="set.is_completed && 'bg-transparent'"
                                                    :value="weight(set)" :placeholder="e.previous?.[si]?.weight_kg ? weight(e.previous[si]) : '—'"
                                                    @change="setField(e, si, 'weight_kg', $event.target.value)" :aria-label="@js(__('Load')) + ' set ' + (si + 1)">
                                             <input type="number" inputmode="numeric" min="0" class="num-input" :class="set.is_completed && 'bg-transparent'"
@@ -86,16 +89,46 @@
                                                    @change="setField(e, si, 'reps', $event.target.value)" :aria-label="@js(__('Reps')) + ' set ' + (si + 1)">
                                         </span>
                                     </template>
-                                    <template x-if="e.exercise?.tracking_type === 'duration'">
-                                        <input type="number" inputmode="numeric" min="0" class="num-input col-span-2" :class="set.is_completed && 'bg-transparent'"
-                                               :value="set.duration_seconds" :placeholder="e.previous?.[si]?.duration_seconds ?? '—'"
-                                               @change="setField(e, si, 'duration_seconds', $event.target.value)" :aria-label="@js(__('Seconds')) + ' set ' + (si + 1)">
+                                    <template x-if="type(e) === 'duration'">
+                                        <span class="contents">
+                                            <input type="number" inputmode="numeric" min="0" class="num-input" :class="set.is_completed && 'bg-transparent'"
+                                                   :value="minutes(set.duration_seconds)" :placeholder="e.previous?.[si]?.duration_seconds ? minutes(e.previous[si].duration_seconds) : '—'"
+                                                   @change="setDuration(e, si, 'min', $event.target.value)" :aria-label="@js(__('Minutes')) + ' set ' + (si + 1)">
+                                            <input type="number" inputmode="numeric" min="0" max="59" class="num-input" :class="set.is_completed && 'bg-transparent'"
+                                                   :value="seconds(set.duration_seconds)" :placeholder="e.previous?.[si]?.duration_seconds ? seconds(e.previous[si].duration_seconds) : '—'"
+                                                   @change="setDuration(e, si, 'sec', $event.target.value)" :aria-label="@js(__('Seconds')) + ' set ' + (si + 1)">
+                                        </span>
+                                    </template>
+                                    <template x-if="type(e) === 'distance_duration'">
+                                        <span class="contents">
+                                            <input type="number" inputmode="decimal" step="0.01" min="0" class="num-input" :class="set.is_completed && 'bg-transparent'"
+                                                   :value="toDistance(set.distance_m)" :placeholder="e.previous?.[si]?.distance_m ? toDistance(e.previous[si].distance_m) : '—'"
+                                                   @change="setField(e, si, 'distance_m', $event.target.value)" :aria-label="@js(__('Distance')) + ' set ' + (si + 1)">
+                                            <input type="number" inputmode="decimal" step="0.1" min="0" class="num-input" :class="set.is_completed && 'bg-transparent'"
+                                                   :value="cardioMinutes(set.duration_seconds)" :placeholder="e.previous?.[si]?.duration_seconds ? cardioMinutes(e.previous[si].duration_seconds) : '—'"
+                                                   @change="setDuration(e, si, 'cardio', $event.target.value)" :aria-label="@js(__('Minutes')) + ' set ' + (si + 1)">
+                                        </span>
                                     </template>
                                     <button type="button" class="mx-auto flex size-11 items-center justify-center rounded-full transition-colors duration-150"
                                             :class="set.is_completed ? 'pop bg-ember text-on-ember' : 'bg-field text-muted/40'"
                                             @click="toggleSet(e, si)" :aria-pressed="set.is_completed" :aria-label="@js(__('Mark set done')) + ' ' + (si + 1)" data-guide="check">
                                         <x-icon name="check" class="size-5" :stroke="2.6" />
                                     </button>
+                                </div>
+                            </template>
+                            {{-- Timed exercises: stopwatch for the next set; Stop logs the time and checks the set. --}}
+                            <template x-if="isTimed(e) && (setTimerFor(e) || nextSetIndex(e) >= 0)">
+                                <div class="mx-3 mt-2">
+                                    <button type="button" x-show="!setTimerFor(e)" class="btn-ghost h-12 w-full gap-2 text-accent" @click="startSetTimer(e)" :disabled="!!s.set_timer">
+                                        <x-icon name="timer" class="size-5" /> <span x-text="@js(__('Start timer')) + ' · ' + @js(__('Set')) + ' ' + (nextSetIndex(e) + 1)"></span>
+                                    </button>
+                                    <div x-show="setTimerFor(e)" class="flex items-center gap-3 rounded-[18px] bg-night p-2 pl-4 text-[#F5F2EC]" role="timer" aria-live="off">
+                                        <p class="display min-w-0 flex-1 text-3xl tabular-nums">
+                                            <span x-text="fmtClock(setTimerSeconds)"></span><span class="text-lg text-white/50" x-show="setTimerFor(e)?.target" x-text="' / ' + fmtClock(setTimerFor(e)?.target ?? 0)"></span>
+                                        </p>
+                                        <button type="button" class="icon-btn text-white/60" @click="cancelSetTimer()" aria-label="{{ __('Cancel timer') }}"><x-icon name="x" class="size-5" /></button>
+                                        <button type="button" class="btn-ember h-11 px-5" @click="stopSetTimer()">{{ __('Stop & log') }}</button>
+                                    </div>
                                 </div>
                             </template>
                             <button type="button" class="kicker mt-1 flex h-12 w-full items-center justify-center gap-1.5 border-t border-line text-ink" @click="addSet(e)">

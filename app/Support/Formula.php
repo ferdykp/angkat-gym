@@ -4,6 +4,9 @@ namespace App\Support;
 
 final class Formula
 {
+    /** Epley overestimates past ~12 reps, so higher-rep sets never count toward an e1RM record or chart. */
+    public const E1RM_MAX_REPS = 12;
+
     /** Epley estimated 1RM, rounded to 0.5 kg. */
     public static function e1rm(float $weightKg, int $reps): float
     {

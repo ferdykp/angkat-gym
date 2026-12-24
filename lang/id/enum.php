@@ -11,7 +11,7 @@ return [
     ],
     'SetType' => ['normal' => 'Normal', 'warmup' => 'Pemanasan', 'drop' => 'Drop set', 'failure' => 'Sampai gagal'],
     'WorkoutStatus' => ['active' => 'Berjalan', 'paused' => 'Dijeda', 'finished' => 'Selesai'],
-    'PrType' => ['max_weight' => 'Beban terberat', 'e1rm' => 'Estimasi 1RM', 'set_volume' => 'Volume set', 'max_reps' => 'Reps terbanyak'],
-    'TrackingType' => ['weight_reps' => 'Beban & reps', 'bodyweight_reps' => 'Reps', 'duration' => 'Durasi'],
+    'PrType' => ['max_weight' => 'Beban terberat', 'e1rm' => 'Estimasi 1RM', 'set_volume' => 'Volume set', 'max_reps' => 'Reps terbanyak', 'max_duration' => 'Waktu terlama', 'max_distance' => 'Jarak terjauh'],
+    'TrackingType' => ['weight_reps' => 'Beban & reps', 'bodyweight_reps' => 'Reps', 'duration' => 'Durasi', 'distance_duration' => 'Jarak & waktu'],
     'RoutineSource' => ['plan' => 'Plan', 'custom' => 'Custom'],
 ];

@@ -26,9 +26,11 @@ class SyncWorkoutRequest extends FormRequest
             'exercises.*.progression' => ['nullable', 'numeric', 'between:0,50'],
             'exercises.*.sets' => ['present', 'array', 'max:50'],
             'exercises.*.sets.*.set_type' => ['nullable', Rule::enum(SetType::class)],
-            'exercises.*.sets.*.weight_kg' => ['nullable', 'numeric', 'between:0,2000'],
+            // Negative = assistance (assisted pull-up/dip machine).
+            'exercises.*.sets.*.weight_kg' => ['nullable', 'numeric', 'between:-500,2000'],
             'exercises.*.sets.*.reps' => ['nullable', 'integer', 'between:0,1000'],
             'exercises.*.sets.*.duration_seconds' => ['nullable', 'integer', 'between:0,86400'],
+            'exercises.*.sets.*.distance_m' => ['nullable', 'integer', 'between:0,1000000'],
             'exercises.*.sets.*.is_completed' => ['boolean'],
             'exercises.*.sets.*.completed_at' => ['nullable', 'date'],
         ];

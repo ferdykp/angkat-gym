@@ -78,8 +78,10 @@ class PersonalRecordDetector
             $candidates = [
                 PrType::MaxReps->value => $reps > 0 ? $reps : null,
                 PrType::MaxWeight->value => $weight > 0 && $reps > 0 ? $weight : null,
-                PrType::E1rm->value => $weight > 0 && $reps > 0 ? Formula::e1rm($weight, $reps) : null,
+                PrType::E1rm->value => $weight > 0 && $reps > 0 && $reps <= Formula::E1RM_MAX_REPS ? Formula::e1rm($weight, $reps) : null,
                 PrType::SetVolume->value => $weight > 0 && $reps > 0 ? $weight * $reps : null,
+                PrType::MaxDuration->value => $set->duration_seconds > 0 ? (int) $set->duration_seconds : null,
+                PrType::MaxDistance->value => $set->distance_m > 0 ? (int) $set->distance_m : null,
             ];
             foreach ($candidates as $type => $value) {
                 if ($value !== null && $value > ($bests[$type][0] ?? 0)) {

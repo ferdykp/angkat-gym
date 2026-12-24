@@ -116,6 +116,7 @@
     "Exercise created.": "Gerakan dibuat.",
     "Exercise data: free-exercise-db (public domain)": "Data exercise: free-exercise-db (public domain)",
     "Exercise deleted.": "Gerakan dihapus.",
+    "Exercise removed. Its logged history is kept.": "Gerakan dihapus. Riwayat latihannya tetap disimpan.",
     "Exercise name": "Nama gerakan",
     "Exercise options": "Opsi gerakan",
     "Exercise order": "Urutan gerakan",
@@ -451,5 +452,12 @@
     "Your BMI is healthy; keep your current weight.": "BMI-mu sudah sehat; pertahankan berat sekarang.",
     "Your plan only uses exercises you can do.": "Plan hanya memakai gerakan yang bisa kamu lakukan.",
     "Your program": "Program kamu",
-    "Your program is ready": "Program kamu siap"
+    "Your program is ready": "Program kamu siap",
+    "Min": "Mnt",
+    "Sec": "Dtk",
+    "Distance": "Jarak",
+    "Start timer": "Mulai timer",
+    "Cancel timer": "Batalkan timer",
+    "Stop & log": "Stop & catat",
+    "Added weight; negative = assistance (assisted pull-up)": "Beban tambahan; negatif = bantuan (assisted pull-up)"
 }

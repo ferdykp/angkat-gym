@@ -11,6 +11,7 @@ use App\Models\PersonalRecord;
 use App\Models\User;
 use App\Models\Workout;
 use App\Models\WorkoutSet;
+use App\Support\Clock;
 use App\Support\Formula;
 use Closure;
 use Illuminate\Support\Carbon;
@@ -42,12 +43,12 @@ class WorkoutStats
     /** Current week strip plus averages. */
     public function week(User $user, ?Carbon $today = null): array
     {
-        $today = ($today ?? now())->copy()->startOfDay();
+        $today = ($today ?? Clock::now($user))->copy()->startOfDay();
         $weekStartsOn = $user->profile?->week_starts_on ?? 1;
         $start = $today->copy()->startOfWeek($weekStartsOn);
 
-        $workouts = $this->finished($user)->where('finished_at', '>=', $start)->get(['finished_at', 'duration_seconds']);
-        $trainedDays = $workouts->map(fn ($w) => $w->finished_at->toDateString())->unique();
+        $workouts = $this->finished($user)->where('finished_at', '>=', Clock::db($start))->get(['finished_at', 'duration_seconds']);
+        $trainedDays = $workouts->map(fn ($w) => Clock::local($w->finished_at, $user)->toDateString())->unique();
 
         $days = collect(range(0, 6))->map(function ($i) use ($start, $today, $trainedDays) {
             $date = $start->copy()->addDays($i);
@@ -67,7 +68,7 @@ class WorkoutStats
         return [
             'days' => $days->all(),
             'count' => $trainedDays->count(),
-            'today_minutes' => intdiv((int) $workouts->filter(fn ($w) => $w->finished_at->isSameDay($today))->sum('duration_seconds'), 60),
+            'today_minutes' => intdiv((int) $workouts->filter(fn ($w) => Clock::local($w->finished_at, $user)->isSameDay($today))->sum('duration_seconds'), 60),
             'week_minutes' => intdiv((int) $workouts->sum('duration_seconds'), 60),
             'avg_weekly_minutes' => intdiv($this->totals($user)['minutes'], $weeks),
             'streak_weeks' => $this->streakWeeks($user, $today, $weekStartsOn),
@@ -78,8 +79,8 @@ class WorkoutStats
     /** Consecutive weeks (ending this or last week) with at least one workout. */
     public function streakWeeks(User $user, Carbon $today, int $weekStartsOn = 1): int
     {
-        $weeks = $this->finished($user)->where('finished_at', '>=', $today->copy()->subWeeks(52))->pluck('finished_at')
-            ->map(fn ($d) => $d->copy()->startOfWeek($weekStartsOn)->toDateString())->unique()->flip();
+        $weeks = $this->finished($user)->where('finished_at', '>=', Clock::db($today->copy()->subWeeks(52)))->pluck('finished_at')
+            ->map(fn ($d) => Clock::local($d, $user)->startOfWeek($weekStartsOn)->toDateString())->unique()->flip();
 
         $cursor = $today->copy()->startOfWeek($weekStartsOn);
         if (! isset($weeks[$cursor->toDateString()])) {
@@ -137,9 +138,9 @@ class WorkoutStats
     public function weekly(User $user, int $weeks = 8): array
     {
         return $this->remember($user, "weekly:{$weeks}", function () use ($user, $weeks) {
-            $start = now()->startOfWeek()->subWeeks($weeks - 1);
-            $rows = $this->finished($user)->where('finished_at', '>=', $start)->get(['finished_at', 'duration_seconds', 'total_volume_kg'])
-                ->groupBy(fn ($w) => $w->finished_at->copy()->startOfWeek()->toDateString());
+            $start = Clock::now($user)->startOfWeek()->subWeeks($weeks - 1);
+            $rows = $this->finished($user)->where('finished_at', '>=', Clock::db($start))->get(['finished_at', 'duration_seconds', 'total_volume_kg'])
+                ->groupBy(fn ($w) => Clock::local($w->finished_at, $user)->startOfWeek()->toDateString());
 
             return collect(range(0, $weeks - 1))->map(function ($i) use ($start, $rows) {
                 $week = $start->copy()->addWeeks($i);
@@ -181,14 +182,14 @@ class WorkoutStats
     public function calendar(User $user, Carbon $month): array
     {
         return $this->finished($user)
-            ->whereBetween('finished_at', [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()])
+            ->whereBetween('finished_at', [Clock::db($month->copy()->startOfMonth()), Clock::db($month->copy()->endOfMonth())])
             ->orderBy('finished_at')
             ->get(['client_uuid', 'name', 'finished_at', 'duration_seconds', 'total_volume_kg', 'total_sets'])
-            ->groupBy(fn ($w) => $w->finished_at->toDateString())
+            ->groupBy(fn ($w) => Clock::local($w->finished_at, $user)->toDateString())
             ->map(fn ($day) => $day->map(fn ($w) => [
                 'uuid' => $w->client_uuid,
                 'name' => $w->name,
-                'time' => $w->finished_at->format('H:i'),
+                'time' => Clock::local($w->finished_at, $user)->format('H:i'),
                 'minutes' => intdiv($w->duration_seconds, 60),
                 'volume' => $w->total_volume_kg,
                 'sets' => $w->total_sets,
@@ -217,10 +218,11 @@ class WorkoutStats
             ->limit(500)
             ->get();
 
-        $sessions = $sets->groupBy('workout_id')->map(function ($group) {
+        $sessions = $sets->groupBy('workout_id')->map(function ($group) use ($user) {
             $working = $group->filter->countsTowardVolume();
-            $best = $working->sortByDesc(fn ($s) => Formula::e1rm((float) $s->weight_kg, (int) $s->reps))->first();
-            $finished = Carbon::parse($group->first()->finished_at);
+            $best = $working->filter(fn ($s) => (int) $s->reps <= Formula::E1RM_MAX_REPS)
+                ->sortByDesc(fn ($s) => Formula::e1rm((float) $s->weight_kg, (int) $s->reps))->first();
+            $finished = Clock::local(Carbon::parse($group->first()->finished_at), $user);
 
             return [
                 'uuid' => $group->first()->client_uuid,
@@ -230,15 +232,15 @@ class WorkoutStats
                 'e1rm' => $best ? Formula::e1rm((float) $best->weight_kg, (int) $best->reps) : 0,
                 'max_weight' => (float) $working->max('weight_kg'),
                 'max_reps' => (int) $group->max('reps'),
-                'volume' => round($working->sum(fn ($s) => (float) $s->weight_kg * (int) $s->reps), 1),
+                'volume' => round($working->sum->volume(), 1),
                 'sets' => $group->map(fn ($s) => [
-                    'type' => $s->set_type->value, 'weight_kg' => $s->weight_kg, 'reps' => $s->reps, 'duration_seconds' => $s->duration_seconds,
+                    'type' => $s->set_type->value, 'weight_kg' => $s->weight_kg, 'reps' => $s->reps, 'duration_seconds' => $s->duration_seconds, 'distance_m' => $s->distance_m,
                 ])->values()->all(),
             ];
         })->values();
 
         $records = PersonalRecord::withoutGlobalScopes()->where('user_id', $user->id)->where('exercise_id', $exercise->id)->get()
-            ->map(fn ($r) => ['type' => $r->type->value, 'label' => $r->type->label(), 'value' => $r->value, 'weight_kg' => $r->weight_kg, 'reps' => $r->reps, 'date' => $r->achieved_at->toDateString()])
+            ->map(fn ($r) => ['type' => $r->type->value, 'label' => $r->type->label(), 'value' => $r->value, 'weight_kg' => $r->weight_kg, 'reps' => $r->reps, 'date' => Clock::local($r->achieved_at, $user)->toDateString()])
             ->values()->all();
 
         return ['sessions' => $sessions->all(), 'records' => $records];
@@ -272,6 +274,8 @@ class WorkoutStats
 
     private function remember(User $user, string $key, Closure $callback): mixed
     {
-        return Cache::remember("stats:{$user->id}:{$this->version($user->id)}:{$key}:".app()->getLocale(), now()->addHour(), $callback);
+        $key = "stats:{$user->id}:{$this->version($user->id)}:{$key}:".app()->getLocale().':'.Clock::tz($user);
+
+        return Cache::remember($key, now()->addHour(), $callback);
     }
 }

@@ -1,6 +1,7 @@
 @extends('layouts.app', ['title' => __('Stats')])
 
 @php
+    use App\Support\Clock;
     use App\Support\Units;
     $unit = $profile->weight_unit;
     $f = $unit === 'lbs' ? Units::LBS_PER_KG : 1;
@@ -85,7 +86,7 @@
                         <input type="hidden" name="unit" value="{{ $unit }}">
                         <div class="flex items-end gap-3">
                             <div class="flex-1"><x-input name="weight" type="number" step="0.1" inputmode="decimal" :label="__('Weight').' ('.$unit.')'" :value="$latestWeight ? round($latestWeight['weight'] * $f, 1) : null" required /></div>
-                            <div class="flex-1"><x-input name="measured_on" type="date" :label="__('Date')" :value="today()->toDateString()" :max="today()->toDateString()" /></div>
+                            <div class="flex-1"><x-input name="measured_on" type="date" :label="__('Date')" :value="Clock::now()->toDateString()" :max="Clock::now()->toDateString()" /></div>
                         </div>
                         <button class="btn-ember w-full">{{ __('Save') }}</button>
                     </form>
@@ -94,11 +95,6 @@
 
             {{-- Records: one row per exercise, newest first --}}
             @php
-                $prValue = fn ($pr) => match ($pr->type->value) {
-                    'max_reps' => (int) $pr->value.' reps',
-                    'set_volume' => Units::volume($pr->value, $unit),
-                    default => Units::weight($pr->value, $unit),
-                };
                 $recordGroups = $records->groupBy('exercise_id');
             @endphp
             <h2 id="records" class="section-title"><x-icon name="trophy" class="size-4 text-gold" :duo="true" />{{ __('Records in the last 30 days') }}</h2>
@@ -109,9 +105,9 @@
                         <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold"><x-icon name="trophy" class="size-5" :duo="true" /></span>
                         <span class="min-w-0 flex-1">
                             <span class="block font-medium break-words">{{ $first->exercise->name }}</span>
-                            <span class="block text-[13px] text-muted tabular-nums break-words">{{ $group->map(fn ($pr) => $pr->type->label().' '.$prValue($pr))->join(' · ') }}</span>
+                            <span class="block text-[13px] text-muted tabular-nums break-words">{{ $group->map(fn ($pr) => $pr->type->label().' '.$pr->type->format($pr->value, $unit))->join(' · ') }}</span>
                         </span>
-                        <span class="shrink-0 text-[13px] text-muted">{{ $group->max('achieved_at')->translatedFormat('j M') }}</span>
+                        <span class="shrink-0 text-[13px] text-muted">{{ Clock::local($group->max('achieved_at'))->translatedFormat('j M') }}</span>
                     </a>
                 @empty
                     <p class="px-4 py-4 text-sm text-muted">{{ __('No new records yet. Add a little weight or a rep at a time!') }}</p>
@@ -200,7 +196,7 @@
                     @for ($d = 1; $d <= $month->daysInMonth; $d++)
                         @php $date = $month->copy()->day($d)->toDateString(); @endphp
                         <button type="button" @class(['num relative aspect-square rounded-full text-[15px] transition-colors',
-                            'bg-ember text-on-ember' => isset($calendar[$date]), 'font-semibold ring-[1.5px] ring-ink ring-inset' => $date === today()->toDateString() && ! isset($calendar[$date]), 'text-ink/60' => ! isset($calendar[$date])])
+                            'bg-ember text-on-ember' => isset($calendar[$date]), 'font-semibold ring-[1.5px] ring-ink ring-inset' => $date === Clock::now()->toDateString() && ! isset($calendar[$date]), 'text-ink/60' => ! isset($calendar[$date])])
                             @if (isset($calendar[$date])) @click="day = '{{ $date }}'" aria-label="{{ $month->copy()->day($d)->translatedFormat('j F') }}" @else disabled @endif>
                             {{ $d }}
                             @if (count($calendar[$date] ?? []) > 1)<span class="absolute top-1 right-1 size-1.5 rounded-full bg-night"></span>@endif

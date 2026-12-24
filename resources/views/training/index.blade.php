@@ -4,7 +4,7 @@
     use App\Support\Units;
     use Illuminate\Support\Str;
 
-    $hour = now()->hour;
+    $hour = \App\Support\Clock::now()->hour;
     $greeting = $hour < 11 ? __('Good morning') : ($hour < 18 ? __('Good afternoon') : __('Good evening'));
     $firstName = Str::of($user->name)->before(' ');
     $volumes = array_column($weekly, 'volume');
@@ -18,7 +18,7 @@
 @endphp
 
 @section('content')
-    <x-page-header :kicker="$greeting.' · '.now()->translatedFormat('l, j M')" :title="__('Hi, :name', ['name' => $firstName])" :avatar="true" />
+    <x-page-header :kicker="$greeting.' · '.\App\Support\Clock::now()->translatedFormat('l, j M')" :title="__('Hi, :name', ['name' => $firstName])" :avatar="true" />
 
     @include('partials.install-banner')
 

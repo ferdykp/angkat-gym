@@ -11,7 +11,7 @@ return [
     ],
     'SetType' => ['normal' => 'Normal', 'warmup' => 'Warm-up', 'drop' => 'Drop set', 'failure' => 'To failure'],
     'WorkoutStatus' => ['active' => 'Active', 'paused' => 'Paused', 'finished' => 'Finished'],
-    'PrType' => ['max_weight' => 'Heaviest weight', 'e1rm' => 'Estimated 1RM', 'set_volume' => 'Set volume', 'max_reps' => 'Most reps'],
-    'TrackingType' => ['weight_reps' => 'Weight & reps', 'bodyweight_reps' => 'Reps', 'duration' => 'Duration'],
+    'PrType' => ['max_weight' => 'Heaviest weight', 'e1rm' => 'Estimated 1RM', 'set_volume' => 'Set volume', 'max_reps' => 'Most reps', 'max_duration' => 'Longest time', 'max_distance' => 'Longest distance'],
+    'TrackingType' => ['weight_reps' => 'Weight & reps', 'bodyweight_reps' => 'Reps', 'duration' => 'Duration', 'distance_duration' => 'Distance & time'],
     'RoutineSource' => ['plan' => 'Plan', 'custom' => 'Custom'],
 ];

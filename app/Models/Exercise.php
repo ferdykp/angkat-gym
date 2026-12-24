@@ -37,6 +37,7 @@ class Exercise extends Model
             'tracking_type' => TrackingType::class,
             'instructions' => 'array',
             'images' => 'array',
+            'archived_at' => 'datetime',
         ];
     }
 

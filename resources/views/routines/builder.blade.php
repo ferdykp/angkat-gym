@@ -37,14 +37,23 @@
                             <label class="text-xs text-muted">{{ __('Set') }}
                                 <input type="number" inputmode="numeric" min="1" max="20" class="num-input mt-1" x-model.number="item.target_sets">
                             </label>
-                            <label class="text-xs text-muted" x-show="item.exercise.tracking_type !== 'duration'">{{ __('Reps') }}
+                            <label class="text-xs text-muted" x-show="!isTimed(item)">{{ __('Reps') }}
                                 <input type="number" inputmode="numeric" min="1" max="200" class="num-input mt-1" x-model.number="item.target_reps">
                             </label>
-                            <label class="text-xs text-muted" x-show="item.exercise.tracking_type === 'duration'">{{ __('Seconds') }}
-                                <input type="number" inputmode="numeric" min="1" class="num-input mt-1" x-model.number="item.target_seconds">
+                            <label class="text-xs text-muted" x-show="item.exercise.tracking_type === 'distance_duration'"><span x-text="window.Angkat.distUnit"></span>
+                                <input type="number" inputmode="decimal" step="0.01" min="0" class="num-input mt-1" placeholder="—"
+                                       :value="distance(item)" @change="setDistance(item, $event.target.value)">
                             </label>
-                            <label class="text-xs text-muted"><span x-text="item.exercise.tracking_type === 'weight_reps' ? window.Angkat.unit : '+' + window.Angkat.unit"></span>
-                                <input type="number" inputmode="decimal" step="0.5" min="0" class="num-input mt-1" placeholder="—"
+                            <label class="text-xs text-muted" x-show="isTimed(item)">{{ __('Min') }}
+                                <input type="number" inputmode="numeric" min="0" class="num-input mt-1" placeholder="—"
+                                       :value="minutes(item)" @change="setTime(item, 'min', $event.target.value)">
+                            </label>
+                            <label class="text-xs text-muted" x-show="item.exercise.tracking_type === 'duration'">{{ __('Sec') }}
+                                <input type="number" inputmode="numeric" min="0" max="59" class="num-input mt-1" placeholder="—"
+                                       :value="seconds(item)" @change="setTime(item, 'sec', $event.target.value)">
+                            </label>
+                            <label class="text-xs text-muted" x-show="!isTimed(item)"><span x-text="item.exercise.tracking_type === 'weight_reps' ? window.Angkat.unit : '±' + window.Angkat.unit"></span>
+                                <input type="number" step="0.5" :inputmode="item.exercise.tracking_type === 'bodyweight_reps' ? null : 'decimal'" :min="item.exercise.tracking_type === 'bodyweight_reps' ? null : 0" class="num-input mt-1" placeholder="—"
                                        :value="weight(item)" @change="setWeight(item, $event.target.value)">
                             </label>
                             <label class="text-xs text-muted">{{ __('Rest') }}

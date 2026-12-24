@@ -92,3 +92,17 @@ it('records body weight in the user unit', function () {
     expect($this->user->bodyMeasurements()->value('weight_kg'))->toBe(80.0)
         ->and($this->user->profile->fresh()->weight_kg)->toBe(80.0);
 });
+
+it('buckets the calendar by the user\'s timezone', function () {
+    finishWorkout($this, '2026-12-23 03:00:00', [[60, 10]]);
+    $month = Carbon::parse('2026-12-01');
+    expect(array_keys($this->stats->calendar($this->user->fresh(), $month)))->toBe(['2026-12-23']);
+
+    $this->user->profile->update(['timezone' => 'America/New_York']);
+    expect(array_keys($this->stats->calendar($this->user->fresh(), $month)))->toBe(['2026-12-22']);
+});
+
+it('does not overflow the report month on the 31st', function () {
+    Carbon::setTestNow('2026-12-31 10:00:00');
+    $this->actingAs($this->user)->get('/report?month=2026-02')->assertOk()->assertSee('February 2026');
+});

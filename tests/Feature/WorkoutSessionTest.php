@@ -1,12 +1,15 @@
 <?php
 
 use App\Enums\PrType;
+use App\Enums\TrackingType;
 use App\Enums\WorkoutStatus;
 use App\Models\Exercise;
 use App\Models\PersonalRecord;
 use App\Models\Routine;
+use App\Models\RoutineItem;
 use App\Models\User;
 use App\Models\Workout;
+use App\Support\Units;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -138,19 +141,24 @@ it('caps a timer left running for days at 24 hours', function () {
     expect(Workout::where('client_uuid', $uuid)->value('duration_seconds'))->toBe(86400);
 });
 
-it('recomputes workout totals when a custom exercise is deleted', function () {
+it('archives a deleted custom exercise that has history instead of cascading it away', function () {
     $mine = Exercise::factory()->custom($this->user)->create();
+    $routine = Routine::factory()->for($this->user)->create();
+    RoutineItem::factory()->for($routine)->create(['exercise_id' => $mine->id]);
     $body = payload($this->bench, [set(60, 10)], 'finished');
     $body['exercises'][] = ['exercise_id' => $mine->id, 'sets' => [set(100, 10)]];
     $uuid = (string) Str::uuid();
 
     $this->actingAs($this->user)->putJson("/workouts/{$uuid}/sync", $body);
-    expect(Workout::where('client_uuid', $uuid)->value('total_volume_kg'))->toBe(1600.0);
-
-    $this->delete("/exercises/{$mine->id}")->assertRedirect();
+    $this->delete("/exercises/{$mine->id}")->assertRedirect('/exercises');
 
     $workout = Workout::where('client_uuid', $uuid)->sole();
-    expect($workout->total_volume_kg)->toBe(600.0)->and($workout->total_sets)->toBe(1);
+    expect($workout->total_volume_kg)->toBe(1600.0)
+        ->and($workout->sets()->where('exercise_id', $mine->id)->count())->toBe(1)
+        ->and(PersonalRecord::where('exercise_id', $mine->id)->exists())->toBeTrue()
+        ->and($mine->fresh()->archived_at)->not->toBeNull()
+        ->and(RoutineItem::where('exercise_id', $mine->id)->exists())->toBeFalse();
+    $this->getJson('/api/exercises?source=custom')->assertJsonCount(0, 'items');
 });
 
 it('quits idempotently and rebuilds records when deleting a finished workout', function () {
@@ -189,7 +197,7 @@ it('raises the weight one step when every set hit the target last time, and expo
 
     expect($state['progression'])->toEqual(2.5)
         ->and(collect($state['sets'])->map(fn ($s) => [$s['weight_kg'], $s['reps']])->all())->toEqual([[62.5, 8], [62.5, 8]])
-        ->and($state['best'])->toEqual(['weight' => 60, 'e1rm' => 78]);
+        ->and($state['best'])->toEqual(['weight' => 60, 'e1rm' => 78, 'duration' => 0, 'distance' => 0]);
 });
 
 it('keeps the weight when a set missed the target reps', function () {
@@ -230,4 +238,45 @@ it('deletes workouts without DISTINCT + ORDER BY queries (rejected by MySQL)', f
 
     expect(collect($queries)->filter(fn ($sql) => str_contains($sql, 'distinct') && str_contains($sql, 'order by'))->all())->toBe([])
         ->and(Workout::where('client_uuid', $uuid)->exists())->toBeFalse();
+});
+
+it('ignores sets above 12 reps for the e1RM record', function () {
+    $this->actingAs($this->user)->putJson('/workouts/'.Str::uuid().'/sync', payload($this->bench, [set(40, 30), set(50, 5)], 'finished'))->assertOk();
+
+    $e1rm = PersonalRecord::where('exercise_id', $this->bench->id)->where('type', PrType::E1rm)->sole();
+    expect((float) $e1rm->value)->toBe(58.5)->and((int) $e1rm->reps)->toBe(5);
+});
+
+it('logs cardio distance and time with records for both and no volume', function () {
+    $run = Exercise::factory()->create(['tracking_type' => TrackingType::DistanceDuration]);
+    $uuid = (string) Str::uuid();
+    $set = ['set_type' => 'normal', 'weight_kg' => null, 'reps' => null, 'duration_seconds' => 1800, 'distance_m' => 5000, 'is_completed' => true];
+    $this->actingAs($this->user)->putJson("/workouts/{$uuid}/sync", payload($run, [$set], 'finished'))->assertOk();
+
+    $records = PersonalRecord::where('exercise_id', $run->id)->get()->mapWithKeys(fn ($r) => [$r->type->value => (float) $r->value]);
+    expect((float) Workout::where('client_uuid', $uuid)->value('total_volume_kg'))->toBe(0.0)
+        ->and($records->all())->toEqual(['max_duration' => 1800.0, 'max_distance' => 5000.0]);
+    expect($this->getJson("/api/workouts/{$uuid}")->json('exercises.0.sets.0.distance_m'))->toBe(5000);
+});
+
+it('accepts assisted (negative) weight on bodyweight sets without volume or weight records', function () {
+    $pullup = Exercise::factory()->create(['tracking_type' => TrackingType::BodyweightReps]);
+    $uuid = (string) Str::uuid();
+    $this->actingAs($this->user)->putJson("/workouts/{$uuid}/sync", payload($pullup, [set(-20, 8)], 'finished'))->assertOk();
+
+    $workout = Workout::where('client_uuid', $uuid)->sole();
+    expect((float) $workout->total_volume_kg)->toBe(0.0)
+        ->and((float) $workout->sets()->value('weight_kg'))->toBe(-20.0)
+        ->and(PersonalRecord::where('exercise_id', $pullup->id)->get()->map(fn ($r) => $r->type->value)->all())->toBe(['max_reps']);
+});
+
+it('formats timed sets and targets as m:ss and distance', function () {
+    app()->setLocale('en');
+    expect(Units::duration(45))->toBe('0:45')
+        ->and(Units::duration(900))->toBe('15:00')
+        ->and(Units::duration(3900))->toBe('1:05:00')
+        ->and(Units::set(TrackingType::DistanceDuration, null, null, 1800, 5000))->toBe('5 km · 30:00')
+        ->and(Units::set(TrackingType::Duration, null, null, 90))->toBe('1:30')
+        ->and(PrType::MaxDistance->format(2500))->toBe('2.5 km')
+        ->and((new RoutineItem(['target_sets' => 1, 'target_seconds' => 1200, 'target_distance_m' => 3000]))->summary())->toBe('1 × 3 km · 20:00');
 });
