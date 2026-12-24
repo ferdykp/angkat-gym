@@ -6,6 +6,8 @@
         'distUnit' => \App\Support\Units::distanceUnit(),
         'sound' => $profile->sound_enabled ?? true,
         'vibrate' => $profile->vibration_enabled ?? true,
+        'voice' => $profile->voice_enabled ?? false,
+        'vapid' => config('services.webpush.public_key'),
         'restDefault' => $profile->default_rest_seconds ?? 90,
         'locale' => app()->getLocale(),
         // Only once a profile exists; app.js keeps it in step with the device zone.
@@ -29,6 +31,12 @@
             'newRecord' => __('New record'),
             'restOver' => __('Rest is over'),
             'set' => __('Set'),
+            'rest' => __('Rest'),
+            'skip' => __('Skip'),
+            'next' => __('Next'),
+            'setsDone' => __('sets done'),
+            'needWorkWeight' => __('Enter a working weight first.'),
+            'noWarmupNeeded' => __('This weight is light enough to skip a warm-up.'),
             'syncFailed' => __('This workout couldn\'t be synced and is kept on this device.'),
         ],
     ];

@@ -86,8 +86,26 @@
                     @endforeach
                 </div>
 
+                @php
+                    $card = [
+                        'kicker' => \App\Support\Clock::local($workout->finished_at)?->translatedFormat('j F Y') ?? '',
+                        'title' => $workout->name,
+                        'stats' => [
+                            [__('Duration'), Units::duration($workout->duration_seconds)],
+                            [__('Volume'), Units::volume($workout->total_volume_kg)],
+                            [__('Sets'), (string) $workout->total_sets],
+                            [__('Exercises'), (string) $exercises->count()],
+                        ],
+                        'lines' => $records->map(fn ($pr) => $pr->exercise->name.' · '.$pr->type->label().' '.$pr->type->format($pr->value))->values()->all(),
+                        'footer' => $records->isNotEmpty() ? trans_choice(':count new record|:count new records', $records->count()) : '',
+                        'filename' => 'angkat-'.$workout->client_uuid.'.png',
+                    ];
+                @endphp
+                <button type="button" x-data="{ busy: false }" class="btn-ghost mt-7 w-full" :disabled="busy" @click="busy = true; shareCard(@js($card)).finally(() => busy = false)">
+                    <x-icon name="share" class="size-5" /> {{ __('Share') }}
+                </button>
                 @if ($isNew)
-                    <a href="{{ route('training') }}" class="btn-ember mt-7 w-full">{{ __('Done') }}</a>
+                    <a href="{{ route('training') }}" class="btn-ember mt-3 w-full">{{ __('Done') }}</a>
                 @endif
             </div>
         </div>

@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Web Push (php artisan webpush:keys). The subject must be a mailto: or https: URL.
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT', 'mailto:admin@localhost'),
+    ],
+
 ];

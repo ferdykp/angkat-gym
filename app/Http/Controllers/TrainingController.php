@@ -22,7 +22,13 @@ class TrainingController extends Controller
         $last = $plan->filter->last_performed_at->sortByDesc('last_performed_at')->first();
         $next = $last ? $plan->first(fn ($r) => $r->day_index > $last->day_index) ?? $plan->first() : $plan->first();
 
+        $fatigue = $stats->recovery($user);
+
         return view('training.index', [
+            'recovery' => $fatigue,
+            // Only worth a card when something was trained in the last 72 h.
+            'suggested' => $fatigue ? $stats->suggestedRoutine($user, $fatigue) : null,
+            'muscleLabels' => $fatigue ? $stats->muscleLabels() : [],
             'user' => $user,
             'plan' => $plan,
             'next' => $next,

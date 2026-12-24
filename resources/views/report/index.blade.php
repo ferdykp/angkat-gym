@@ -46,6 +46,12 @@
                 @endforeach
             </dl>
 
+            <a href="{{ route('report.recap') }}" class="card mb-8 flex items-center gap-4 p-4">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-field"><x-icon name="sparkle" class="size-5 text-accent" /></span>
+                <span class="min-w-0 flex-1"><span class="block font-semibold">{{ __('Monthly recap') }}</span><span class="block text-[13px] text-muted">{{ __('Your month in numbers, ready to share') }}</span></span>
+                <x-icon name="chevron-right" class="size-4 text-muted" />
+            </a>
+
             {{-- This week --}}
             <h2 class="section-title"><x-icon name="calendar" class="size-4" />{{ __('This week') }}</h2>
             <section class="card mb-8 p-5">
@@ -116,8 +122,53 @@
                     <p class="px-4 py-3 text-[13px] text-muted">{{ __('+:n more exercises with new records', ['n' => $recordGroups->count() - 8]) }}</p>
                 @endif
             </div>
+
+            {{-- Plateau watch: no e1RM progress for 3+ weeks --}}
+            @if ($plateaus)
+                <h2 id="plateaus" class="section-title"><x-icon name="trending-up" class="size-4" />{{ __('Plateau watch') }}</h2>
+                <div class="list-group mb-2">
+                    @foreach ($plateaus as $p)
+                        <a href="{{ route('exercises.show', $p['exercise']) }}?tab=history" class="list-row">
+                            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-field text-gold"><x-icon name="alert" class="size-5" /></span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block font-medium break-words">{{ $p['exercise']->name }}</span>
+                                <span class="block text-[13px] text-muted tabular-nums break-words">{{ __('e1RM peak :best, :weeks wk ago · since then :recent', ['best' => Units::weight($p['best'], $unit), 'weeks' => $p['weeks'], 'recent' => Units::weight($p['recent'], $unit)]) }}</span>
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
+                <p class="mb-8 px-1 text-[13px] text-muted">{{ __('Try a lighter week (about −10%), a different rep range or a close variation, then build back up.') }}</p>
+            @endif
         </div>
         <div>
+            {{-- Recovery: what was trained in the last 72 h --}}
+            @php
+                $recovering = collect($recovery)->filter(fn ($v) => $v >= 0.5)->keys();
+                $ready = collect(\App\Services\WorkoutStats::MAIN_MUSCLES)->filter(fn ($m) => ($recovery[$m] ?? 0) < 0.25);
+            @endphp
+            <h2 id="recovery" class="section-title"><x-icon name="heart" class="size-4" />{{ __('Recovery') }}</h2>
+            <section class="card mb-8 p-5">
+                <x-body-map :values="$recovery" class="mx-auto max-w-[270px]" />
+                <p class="mt-3 text-center text-[13px] text-muted">{{ __('Brighter = trained more recently (last 72 hours).') }}</p>
+                <dl class="mt-4 space-y-3 border-t border-line pt-4">
+                    @foreach ([[__('Still recovering'), $recovering, 'bg-ember/20'], [__('Ready to train'), $ready, 'bg-field']] as [$label, $list, $chip])
+                        @if ($list->isNotEmpty())
+                            <div>
+                                <dt class="kicker text-[11px]">{{ $label }}</dt>
+                                <dd class="mt-1.5 flex flex-wrap gap-1.5">@foreach ($list as $slug)<span class="rounded-full {{ $chip }} px-3 py-1 text-sm">{{ $muscleLabels[$slug] ?? $slug }}</span>@endforeach</dd>
+                            </div>
+                        @endif
+                    @endforeach
+                </dl>
+                @if ($suggested)
+                    <a href="{{ route('routines.show', $suggested) }}" class="mt-4 flex items-center gap-3 rounded-[20px] bg-field p-3">
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-surface"><x-icon name="play" class="size-4" :duo="true" /></span>
+                        <span class="min-w-0 flex-1"><span class="kicker block text-[11px]">{{ __('Good fit today') }}</span><span class="block font-semibold break-words">{{ $suggested->name }}</span></span>
+                        <x-icon name="chevron-right" class="size-4 text-muted" />
+                    </a>
+                @endif
+            </section>
+
             {{-- Muscle frequency --}}
             <section class="mb-8" x-data="{ range: 7 }">
                 <div class="mb-3 flex items-center justify-between px-1">
@@ -154,6 +205,36 @@
                         </div>
                     @endforeach
                 </div>
+            </section>
+
+            {{-- Weekly sets vs the common 10–20 range; bar scale 0–25 sets --}}
+            @php
+                $scale = 25;
+                $low = collect($targets)->where('status', 'low')->pluck('slug')->map(fn ($s) => $muscleLabels[$s] ?? $s);
+            @endphp
+            <h2 class="section-title"><x-icon name="layers" class="size-4" />{{ __('Weekly sets per muscle') }}</h2>
+            <section class="card mb-8 p-5">
+                <p class="mb-4 text-[13px] text-muted">{{ __('Last 7 days. The shaded zone is the common range of :min–:max working sets per week.', ['min' => 10, 'max' => 20]) }}</p>
+                <ul class="space-y-2.5">
+                    @foreach ($targets as $t)
+                        <li class="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3 text-sm">
+                            <span class="block text-muted break-words">{{ $muscleLabels[$t['slug']] ?? $t['slug'] }}</span>
+                            <span class="relative h-2.5 rounded-full bg-field" title="{{ ['low' => __('Below range'), 'ok' => __('In range'), 'high' => __('Above range')][$t['status']] }}">
+                                <span class="absolute inset-y-0 rounded-full bg-ember/20" style="left: {{ 10 / $scale * 100 }}%; width: {{ 10 / $scale * 100 }}%"></span>
+                                <span @class(['absolute inset-y-0 left-0 rounded-full', 'bg-muted/60' => $t['status'] === 'low', 'bg-ember' => $t['status'] === 'ok', 'bg-gold' => $t['status'] === 'high']) style="width: {{ min(100, $t['sets'] / $scale * 100) }}%"></span>
+                            </span>
+                            <span class="num text-right text-[15px]">{{ Units::number($t['sets'], 1) }}<span class="sr-only"> · {{ ['low' => __('Below range'), 'ok' => __('In range'), 'high' => __('Above range')][$t['status']] }}</span></span>
+                        </li>
+                    @endforeach
+                </ul>
+                <div class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-muted" aria-hidden="true">
+                    <span class="flex items-center gap-1.5"><span class="h-2 w-5 rounded-full bg-muted/60"></span>{{ __('Below range') }}</span>
+                    <span class="flex items-center gap-1.5"><span class="h-2 w-5 rounded-full bg-ember"></span>{{ __('In range') }}</span>
+                    <span class="flex items-center gap-1.5"><span class="h-2 w-5 rounded-full bg-gold"></span>{{ __('Above range') }}</span>
+                </div>
+                @if ($totals['workouts'] && $low->isNotEmpty())
+                    <p class="mt-4 border-t border-line pt-4 text-sm">{{ __('Needs more this week: :list', ['list' => $low->join(', ')]) }}</p>
+                @endif
             </section>
 
             {{-- Exercise progress --}}

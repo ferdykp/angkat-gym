@@ -3,6 +3,8 @@ import { db, deleteSession, getSession, saveSession } from '../lib/db';
 import { enqueue } from '../lib/sync';
 import { ASSIST_KG, clampField, durationFromInput, elapsedSeconds, toPayload } from '../lib/state';
 import { persist } from '../lib/workout';
+import { BARS, platesFor, warmupSets } from '../lib/plates';
+import { pushSubscription } from '../lib/push';
 
 const t = (key) => window.Angkat.i18n[key] ?? key;
 const newKey = (id) => `e${id}-${Math.random().toString(36).slice(2, 8)}`;
@@ -38,6 +40,11 @@ export default ({ showGuide = false } = {}) => ({
     _audio: null,
     _beeped: false,
     _timerBeeped: false,
+    _tick: null,
+    plateTotal: null, // plate calculator input, display units
+    bar: null,
+    _leaving: false,
+    _pushed: false, // a rest-over push is scheduled on the server
 
     async init() {
         const id = new URLSearchParams(location.search).get('id');
@@ -69,10 +76,27 @@ export default ({ showGuide = false } = {}) => ({
             this.tickSetTimer();
         });
         this.wakeLock();
-        document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.wakeLock());
+        // Lock screen / app switch: show an ongoing notification; drop it when the app is back.
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                this.wakeLock();
+                this.closeNotice();
+            } else this.notify();
+            this.restPush();
+        });
+        // Buttons on the notification (see sw.js).
+        navigator.serviceWorker?.addEventListener('message', (e) => {
+            if (e.data?.type !== 'workout-action' || !this.restActive) return;
+            e.data.action === 'skip-rest' ? this.skipRest() : this.adjustRest(30);
+            this.notify();
+            this.restPush();
+        });
         addEventListener('exercises-picked', (e) => this.onPicked(e.detail));
         // Unlock audio on first interaction (autoplay policy).
-        addEventListener('pointerdown', () => this.audio(), { once: true });
+        addEventListener('pointerdown', () => {
+            this.audio();
+            if (window.Angkat.voice) speechSynthesis?.speak(new SpeechSynthesisUtterance('')); // iOS: unlock speech in a gesture
+        }, { once: true });
     },
 
     // ---------- derived ----------
@@ -307,6 +331,52 @@ export default ({ showGuide = false } = {}) => ({
         this.save();
     },
 
+    // ---------- plate calculator & warm-ups ----------
+    isBarbell(e) {
+        return ['barbell', 'ez_bar'].includes(e?.exercise?.equipment);
+    },
+    /** Working weight (kg) of an exercise: first non-warm-up set, else last time's. */
+    workKg(e) {
+        const i = e.sets.findIndex((s) => s.set_type !== 'warmup');
+        return (i >= 0 && (e.sets[i].weight_kg ?? e.previous?.[i]?.weight_kg)) || null;
+    },
+    get bars() {
+        return BARS[this.unit] ?? BARS.kg;
+    },
+    get plates() {
+        return platesFor(this.plateTotal || 0, this.bar ?? this.bars[0], this.unit);
+    },
+    openPlates(ei) {
+        const e = this.s.exercises[ei];
+        const i = this.nextSetIndex(e);
+        const kg = (i >= 0 && (e.sets[i].weight_kg ?? e.previous?.[i]?.weight_kg)) || this.workKg(e);
+        this.bar = Number(localStorage.getItem(`angkat.bar.${this.unit}`) ?? this.bars[0]);
+        this.plateTotal = kg ? toDisplay(kg) : null;
+        this.menu = null;
+        this.sheet = 'plates';
+    },
+    setBar(b) {
+        this.bar = b;
+        localStorage.setItem(`angkat.bar.${this.unit}`, b);
+    },
+    hasWarmup(e) {
+        return e.sets.some((s) => s.set_type === 'warmup');
+    },
+    addWarmups(ei) {
+        const e = this.s.exercises[ei];
+        this.menu = null;
+        const work = this.workKg(e);
+        if (!work) return toast(t('needWorkWeight'), 'alert');
+        const bar = this.isBarbell(e) ? Number(localStorage.getItem(`angkat.bar.${this.unit}`) ?? this.bars[0]) : 0;
+        const ramp = warmupSets(toDisplay(work), this.unit, bar).map(({ weight, reps }) => ({ ...blankSet(), set_type: 'warmup', weight_kg: fromDisplay(weight), reps }));
+        if (!ramp.length) return toast(t('noWarmupNeeded'), 'check');
+        e.sets.unshift(...ramp);
+        // Keep "previous" placeholders lined up with the working sets.
+        if (e.previous?.length && e.previous[0]?.type !== 'warmup') e.previous = [...ramp.map((s) => ({ type: 'warmup', weight_kg: s.weight_kg, reps: s.reps })), ...e.previous];
+        if (this.s.set_timer?.key === e.key) this.s.set_timer.si += ramp.length;
+        this.save();
+    },
+
     // ---------- exercises ----------
     async onPicked({ context, exercises }) {
         if (context === 'session-add') {
@@ -405,7 +475,8 @@ export default ({ showGuide = false } = {}) => ({
     startRest(seconds) {
         if (!seconds) return;
         // Ask once (inside this tap) so the end of rest can be announced while the app is in the background.
-        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(() => pushSubscription()).catch(() => {});
+        else pushSubscription().catch(() => {});
         this.s.rest_end = Date.now() + seconds * 1000;
         this.s.rest_total = seconds;
         this._beeped = false;
@@ -425,12 +496,25 @@ export default ({ showGuide = false } = {}) => ({
         this.save();
     },
     tickRest() {
-        if (!this.s?.rest_end || this.restRemaining > 0) return;
+        if (!this.s?.rest_end) return;
+        const left = this.restRemaining;
+        if (left > 0) {
+            if (left === this._tick) return; // `now` ticks twice a second
+            this._tick = left;
+            if (left <= 3) {
+                this.buzz(40); // light 3-2-1 taps before the end
+                this.speak(String(left));
+            }
+            if (document.hidden && left % 5 === 0) this.notify(); // keep the lock-screen countdown fresh
+            return;
+        }
         if (!this._beeped) {
             this._beeped = true;
             this.buzz([200, 100, 200, 100, 400]);
             this.beep();
-            if (document.hidden) this.notifyRestOver();
+            // Name and set only: "60 kg × 8" reads badly aloud.
+            this.speak([t('restOver'), ...this.nextUp.split(' · ').slice(0, 2)].filter(Boolean).join('. '));
+            if (document.hidden) this.notify(true);
         }
         this.s.rest_end = null;
         this.save();
@@ -452,12 +536,50 @@ export default ({ showGuide = false } = {}) => ({
         });
         return [e.exercise?.name, `${t('set')} ${i + 1}`, target].filter(Boolean).join(' · ');
     },
-    async notifyRestOver() {
+    /** One notification per workout (tag "workout"): silent while ongoing, alerting when rest is over. */
+    async notify(alert = false) {
+        if (!this.s || this.s.status !== 'active' || this._leaving) return;
         if (!('Notification' in window) || Notification.permission !== 'granted') return;
-        const options = { body: this.nextUp, tag: 'rest', renotify: true, vibrate: [200, 100, 200], icon: '/icons/icon-192.png' };
+        const resting = this.restActive;
+        const title = alert ? t('restOver') : resting ? `${t('rest')} ${fmtClock(this.restRemaining)}` : this.s.name;
+        const { done, sets } = this.totals;
+        const body = [`${done}/${sets} ${t('setsDone')}`, this.nextUp && `${t('next')}: ${this.nextUp}`].filter(Boolean).join('\n');
+        const options = {
+            body,
+            tag: 'workout',
+            icon: '/icons/icon-192.png',
+            timestamp: Date.now() - this.elapsed * 1000, // shown as the start time
+            renotify: alert,
+            silent: !alert,
+            requireInteraction: true,
+            data: { url: location.href, rest_end: alert ? this.s.rest_end : null }, // sw.js: no second alert for this rest
+            actions: resting ? [{ action: 'skip-rest', title: t('skip') }, { action: 'add-30', title: '+30s' }] : [],
+        };
+        if (alert) options.vibrate = [200, 100, 200];
         try {
             const reg = await navigator.serviceWorker?.getRegistration();
-            reg ? await reg.showNotification(t('restOver'), options) : new Notification(t('restOver'), options);
+            if (reg) await reg.showNotification(title, options);
+            else if (alert) new Notification(title, { body, tag: 'workout', icon: options.icon }); // no SW: no actions allowed
+        } catch {}
+    },
+    /**
+     * While the page is hidden the browser may freeze its timers (always on iOS), so the server
+     * also pushes "rest is over" at rest_end. Cancelled as soon as the page is visible again.
+     */
+    restPush() {
+        if (!window.Angkat.vapid) return;
+        if (document.hidden && this.restActive && !this._leaving) {
+            this._pushed = true;
+            api('/push/rest', { method: 'POST', keepalive: true, body: { seconds: Math.max(1, this.restRemaining), body: this.nextUp, uuid: this.s.uuid, rest_end: this.s.rest_end } }).catch(() => {});
+        } else if (this._pushed) {
+            this._pushed = false;
+            api('/push/rest', { method: 'DELETE', keepalive: true }).catch(() => {});
+        }
+    },
+    async closeNotice() {
+        try {
+            const reg = await navigator.serviceWorker?.getRegistration();
+            (await reg?.getNotifications({ tag: 'workout' }))?.forEach((n) => n.close());
         } catch {}
     },
 
@@ -466,6 +588,13 @@ export default ({ showGuide = false } = {}) => ({
         try {
             this._wake = await navigator.wakeLock?.request('screen');
         } catch {}
+    },
+    speak(text) {
+        if (!window.Angkat.voice || !('speechSynthesis' in window)) return;
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = window.Angkat.locale === 'id' ? 'id-ID' : 'en-US';
+        speechSynthesis.cancel();
+        speechSynthesis.speak(u);
     },
     buzz(pattern) {
         if (window.Angkat.vibrate) navigator.vibrate?.(pattern);
@@ -531,6 +660,7 @@ export default ({ showGuide = false } = {}) => ({
     },
     async quit() {
         if (!confirm(t('quitConfirm'))) return;
+        this._leaving = true; // no notification for a discarded session on unload
         clearTimeout(this._save);
         const uuid = this.s.uuid;
         await deleteSession(uuid);

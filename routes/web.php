@@ -5,6 +5,7 @@ use App\Http\Controllers\DataController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\PushController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\TrainingController;
@@ -61,6 +62,7 @@ Route::middleware(['auth', 'throttle:app'])->group(function () {
 
         // Report
         Route::get('/report', [ReportController::class, 'index'])->name('report');
+        Route::get('/report/recap', [ReportController::class, 'recap'])->name('report.recap');
         Route::post('/body-measurements', [BodyMeasurementController::class, 'store'])->name('body-measurements.store');
 
         // Me
@@ -70,6 +72,10 @@ Route::middleware(['auth', 'throttle:app'])->group(function () {
         Route::post('/me/plan', [MeController::class, 'regeneratePlan'])->name('me.plan.regenerate');
         Route::put('/me/settings', [MeController::class, 'updateSettings'])->name('me.settings');
         Route::delete('/me/account', [MeController::class, 'destroy'])->name('me.destroy');
+        Route::post('/push/subscriptions', [PushController::class, 'subscribe'])->name('push.subscribe');
+        Route::delete('/push/subscriptions', [PushController::class, 'unsubscribe'])->name('push.unsubscribe');
+        Route::post('/push/rest', [PushController::class, 'scheduleRest'])->name('push.rest');
+        Route::delete('/push/rest', [PushController::class, 'cancelRest'])->name('push.rest.cancel');
         Route::get('/me/export', [DataController::class, 'export'])->name('me.export');
         Route::middleware('throttle:import')->group(function () {
             Route::post('/me/import', [DataController::class, 'preview'])->name('me.import.preview');

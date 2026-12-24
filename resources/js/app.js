@@ -12,11 +12,16 @@ import { startWorkout } from './lib/workout';
 import { openSessions } from './lib/db';
 import { installPrompt } from './lib/pwa';
 import { api } from './lib/api';
+import { shareCard } from './lib/shareCard';
+import { pushSubscription, pushUnsubscribe } from './lib/push';
 import './lib/nav';
 
 window.startWorkout = startWorkout;
 window.openSessions = openSessions;
 window.pendingDelete = pendingDelete;
+window.shareCard = shareCard;
+window.pushSubscription = pushSubscription;
+window.pushUnsubscribe = pushUnsubscribe;
 
 Alpine.plugin(focus);
 Alpine.plugin(sort);

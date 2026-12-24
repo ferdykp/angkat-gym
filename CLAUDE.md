@@ -56,7 +56,8 @@ Baca keduanya sebelum mengerjakan fitur baru.
 ## Tabel
 
 users, user_profiles, muscles, exercises, exercise_muscle, routines,
-routine_items, workouts, workout_sets, personal_records, body_measurements.
+routine_items, workouts, workout_sets, personal_records, body_measurements,
+push_subscriptions.
 Detail kolom ada di `docs/SPEC.md` bagian "Skema database".
 
 ## Offline & sync
@@ -65,7 +66,10 @@ Detail kolom ada di `docs/SPEC.md` bagian "Skema database".
 - Setiap workout punya `client_uuid` dari browser. Endpoint sync bersifat
   idempotent: kirim ulang dengan `client_uuid` yang sama tidak membuat duplikat.
 - Rest timer memakai Screen Wake Lock API + `navigator.vibrate`, dengan
-  fallback suara.
+  fallback suara (+ hitung mundur suara opsional). Saat halaman tersembunyi: satu notifikasi
+  `tag: 'workout'` (tombol Skip/+30s), dan server juga mengirim Web Push di akhir rest
+  (`POST /push/rest`, job `SendRestOverPush`) karena timer JS dibekukan saat HP terkunci.
+- Pengingat latihan: `push:reminders` dijadwalkan tiap menit (butuh `schedule:run` di cron).
 
 ## Aset
 

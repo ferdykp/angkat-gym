@@ -11,6 +11,7 @@ use App\Models\Workout;
 use App\Models\WorkoutSet;
 use App\Support\Formula;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class PersonalRecordDetector
 {
@@ -40,11 +41,15 @@ class PersonalRecordDetector
         return $new;
     }
 
-    /** Recomputes records from all finished workouts (after deleting a workout or importing history). */
+    /**
+     * Recomputes records and their history from all finished workouts (after deleting a workout or importing history),
+     * replaying the workouts in order so every improvement becomes a history entry.
+     */
     public function rebuild(User $user, iterable $exerciseIds): void
     {
         foreach ($exerciseIds as $exerciseId) {
             PersonalRecord::withoutGlobalScopes()->where('user_id', $user->id)->where('exercise_id', $exerciseId)->delete();
+            DB::table('personal_record_history')->where('user_id', $user->id)->where('exercise_id', $exerciseId)->delete();
 
             $sets = WorkoutSet::query()
                 ->select('workout_sets.*')
@@ -58,8 +63,14 @@ class PersonalRecordDetector
                 ->with('workout')
                 ->get();
 
-            foreach ($this->bests($sets) as $type => [$value, $set]) {
-                $this->store($user->id, (int) $exerciseId, $type, $value, $set, $set->workout);
+            $running = [];
+            foreach ($sets->groupBy('workout_id') as $workoutSets) {
+                foreach ($this->bests($workoutSets) as $type => [$value, $set]) {
+                    if ($value > ($running[$type] ?? 0)) {
+                        $running[$type] = $value;
+                        $this->store($user->id, (int) $exerciseId, $type, $value, $set, $set->workout);
+                    }
+                }
             }
         }
     }
@@ -104,6 +115,10 @@ class PersonalRecordDetector
             'workout_id' => $workout->id,
             'achieved_at' => $workout->finished_at ?? now(),
         ])->save();
+        DB::table('personal_record_history')->insert([
+            'user_id' => $userId, 'exercise_id' => $exerciseId, 'workout_id' => $workout->id,
+            'type' => $type, 'value' => $value, 'achieved_at' => $record->achieved_at,
+        ]);
 
         return $record;
     }

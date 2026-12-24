@@ -78,6 +78,8 @@ class MeController extends Controller
             'default_rest_seconds' => ['sometimes', 'integer', 'between:0,600'],
             'sound_enabled' => ['sometimes', 'boolean'],
             'vibration_enabled' => ['sometimes', 'boolean'],
+            'voice_enabled' => ['sometimes', 'boolean'],
+            'reminder_time' => ['sometimes', 'nullable', 'date_format:H:i'],
             'week_starts_on' => ['sometimes', Rule::in([0, 1])],
             'theme' => ['sometimes', Rule::in(['system', 'light', 'dark'])],
             'locale' => ['sometimes', Rule::in(SetLocale::SUPPORTED)],

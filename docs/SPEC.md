@@ -105,7 +105,7 @@ Lalu layar loading persen → layar hasil plan → "Mulai Sekarang".
 
 | Tabel | Kolom utama |
 |---|---|
-| user_profiles | user_id (unik), gender, birth_year, height_cm, weight_kg, target_weight_kg, goal, experience, equipment_level, focus_areas (json), days_per_week, training_days (json), session_minutes, bench_1rm, squat_1rm, deadlift_1rm, limitations (json), motivations (json), weight_unit, length_unit, default_rest_seconds, sound_enabled, vibration_enabled, week_starts_on, theme, locale, timezone (IANA, dari browser), has_seen_workout_guide |
+| user_profiles | user_id (unik), gender, birth_year, height_cm, weight_kg, target_weight_kg, goal, experience, equipment_level, focus_areas (json), days_per_week, training_days (json), session_minutes, bench_1rm, squat_1rm, deadlift_1rm, limitations (json), motivations (json), weight_unit, length_unit, default_rest_seconds, sound_enabled, vibration_enabled, voice_enabled, week_starts_on, theme, locale, timezone (IANA, dari browser), has_seen_workout_guide, reminder_time (lokal), reminded_on |
 | muscles | slug (unik), name, name_id, body_side (front/back/both), group |
 | exercises | user_id null = bawaan, source_id (unik), name, equipment, mechanic, force, level, category, tracking_type, instructions (json), images (json), photo_path, archived_at |
 | exercise_muscle | exercise_id, muscle_id, role (primary/secondary) |
@@ -115,6 +115,7 @@ Lalu layar loading persen → layar hasil plan → "Mulai Sekarang".
 | workout_sets | workout_id, exercise_id, exercise_position, position, set_type, weight_kg (negatif = bantuan), reps, duration_seconds, distance_m, is_completed, completed_at |
 | personal_records | user_id, exercise_id, workout_id, type (max_weight, e1rm, set_volume, max_reps, max_duration, max_distance), value, weight_kg, reps, achieved_at — unik (user_id, exercise_id, type) |
 | body_measurements | user_id, measured_on, weight_kg — unik (user_id, measured_on) |
+| push_subscriptions | user_id, endpoint (unik, satu per browser), p256dh, auth — Web Push (`PushNotifier`), mati tanpa kunci VAPID (`php artisan webpush:keys`) |
 
 Indeks: `workouts (user_id, status)`, `workouts (user_id, finished_at)`,
 `workout_sets (exercise_id, workout_id)`, `exercises (user_id, name)`.

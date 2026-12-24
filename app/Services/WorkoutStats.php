@@ -8,11 +8,13 @@ use App\Models\BodyMeasurement;
 use App\Models\Exercise;
 use App\Models\Muscle;
 use App\Models\PersonalRecord;
+use App\Models\Routine;
 use App\Models\User;
 use App\Models\Workout;
 use App\Models\WorkoutSet;
 use App\Support\Clock;
 use App\Support\Formula;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +27,14 @@ use Illuminate\Support\Facades\DB;
  */
 class WorkoutStats
 {
+    /** Muscles shown against the weekly set range (small or rarely isolated ones left out). */
+    public const MAIN_MUSCLES = ['chest', 'shoulders', 'lats', 'middle-back', 'biceps', 'triceps', 'quadriceps', 'hamstrings', 'glutes', 'calves', 'abdominals'];
+
+    /** Commonly recommended working sets per muscle per week. */
+    public const WEEKLY_SETS = [10, 20];
+
+    public const RECOVERY_HOURS = 72;
+
     public function flush(int $userId): void
     {
         Cache::forever("stats:{$userId}:v", $this->version($userId) + 1);
@@ -102,28 +112,156 @@ class WorkoutStats
      */
     public function muscleSets(User $user, int $days = 7): array
     {
-        return $this->remember($user, "muscles:{$days}", function () use ($user, $days) {
-            $rows = DB::table('workout_sets')
-                ->join('workouts', 'workouts.id', '=', 'workout_sets.workout_id')
-                ->join('exercise_muscle', 'exercise_muscle.exercise_id', '=', 'workout_sets.exercise_id')
-                ->join('muscles', 'muscles.id', '=', 'exercise_muscle.muscle_id')
-                ->where('workouts.user_id', $user->id)
-                ->where('workouts.status', WorkoutStatus::Finished->value)
-                ->where('workouts.finished_at', '>=', now()->subDays($days))
-                ->where('workout_sets.is_completed', true)
-                ->where('workout_sets.set_type', '!=', SetType::Warmup->value)
-                ->groupBy('muscles.slug', 'exercise_muscle.role')
-                ->selectRaw('muscles.slug, exercise_muscle.role, count(*) as c')
-                ->get();
+        return $this->remember($user, "muscles:{$days}", fn () => $this->muscleSetsBetween($user, now()->subDays($days), now()));
+    }
 
-            $sets = [];
-            foreach ($rows as $row) {
-                $sets[$row->slug] = ($sets[$row->slug] ?? 0.0) + (int) $row->c * ($row->role === 'primary' ? 1.0 : 0.5);
+    /** @return array<string, float> slug => weighted working sets, most first */
+    private function muscleSetsBetween(User $user, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $rows = $this->workingSets($user, $from, $to)
+            ->join('exercise_muscle', 'exercise_muscle.exercise_id', '=', 'workout_sets.exercise_id')
+            ->join('muscles', 'muscles.id', '=', 'exercise_muscle.muscle_id')
+            ->groupBy('muscles.slug', 'exercise_muscle.role')
+            ->selectRaw('muscles.slug, exercise_muscle.role, count(*) as c')
+            ->get();
+
+        $sets = [];
+        foreach ($rows as $row) {
+            $sets[$row->slug] = ($sets[$row->slug] ?? 0.0) + (int) $row->c * ($row->role === 'primary' ? 1.0 : 0.5);
+        }
+        arsort($sets);
+
+        return $sets;
+    }
+
+    /** Completed, non-warm-up sets of finished workouts in [from, to]. */
+    private function workingSets(User $user, CarbonInterface $from, CarbonInterface $to)
+    {
+        return DB::table('workout_sets')
+            ->join('workouts', 'workouts.id', '=', 'workout_sets.workout_id')
+            ->where('workouts.user_id', $user->id)
+            ->where('workouts.status', WorkoutStatus::Finished->value)
+            ->whereBetween('workouts.finished_at', [Clock::db($from), Clock::db($to)])
+            ->where('workout_sets.is_completed', true)
+            ->where('workout_sets.set_type', '!=', SetType::Warmup->value);
+    }
+
+    /**
+     * Weekly working sets for the main muscles against the common 10–20 sets/week hypertrophy range.
+     *
+     * @return list<array{slug: string, sets: float, status: string}> status: low | ok | high
+     */
+    public function weeklyTargets(User $user): array
+    {
+        $sets = $this->muscleSets($user, 7);
+
+        return array_map(fn ($slug) => [
+            'slug' => $slug,
+            'sets' => $sets[$slug] ?? 0.0,
+            'status' => match (true) {
+                ($sets[$slug] ?? 0) < self::WEEKLY_SETS[0] => 'low',
+                ($sets[$slug] ?? 0) > self::WEEKLY_SETS[1] => 'high',
+                default => 'ok',
+            },
+        ], self::MAIN_MUSCLES);
+    }
+
+    /**
+     * Fatigue per muscle 0..1: working sets of the last 72 h, fading linearly to 0 at 72 h
+     * (secondary muscles count half); 6 fresh sets = fully fatigued.
+     *
+     * @return array<string, float>
+     */
+    public function recovery(User $user, ?CarbonInterface $now = null): array
+    {
+        $now ??= now();
+        $rows = $this->workingSets($user, $now->copy()->subHours(self::RECOVERY_HOURS), $now)
+            ->join('exercise_muscle', 'exercise_muscle.exercise_id', '=', 'workout_sets.exercise_id')
+            ->join('muscles', 'muscles.id', '=', 'exercise_muscle.muscle_id')
+            ->get(['muscles.slug', 'exercise_muscle.role', 'workouts.finished_at']);
+
+        $load = [];
+        foreach ($rows as $row) {
+            $age = Carbon::parse($row->finished_at)->diffInMinutes($now) / 60;
+            $load[$row->slug] = ($load[$row->slug] ?? 0) + ($row->role === 'primary' ? 1 : 0.5) * max(0, 1 - $age / self::RECOVERY_HOURS);
+        }
+        arsort($load);
+
+        return array_map(fn ($v) => round(min(1, $v / 6), 2), $load);
+    }
+
+    /** The active routine whose muscles are the most rested (weighted by role), or null when everything is still recovering. */
+    public function suggestedRoutine(User $user, array $fatigue): ?Routine
+    {
+        $routines = Routine::withoutGlobalScopes()->where('user_id', $user->id)->active()
+            ->with('items.exercise.muscles')->orderBy('last_performed_at')->get();
+
+        $best = $routines->map(function (Routine $routine) use ($fatigue) {
+            $map = $routine->muscleMap();
+            $weights = array_sum($map);
+
+            return [$routine, $weights ? array_sum(array_map(fn ($slug, $w) => ($fatigue[$slug] ?? 0) * $w, array_keys($map), $map)) / $weights : 1];
+        })->sortBy(fn ($pair) => $pair[1])->first();
+
+        return $best && $best[1] < 0.5 ? $best[0] : null;
+    }
+
+    /**
+     * Exercises where the best e1RM of the last 3 weeks has not beaten the 5 weeks before
+     * (at least two sessions on each side), longest stall first.
+     *
+     * @return list<array{exercise: Exercise, best: float, recent: float, weeks: int}>
+     */
+    public function plateaus(User $user, ?CarbonInterface $now = null): array
+    {
+        $now ??= now();
+        $cut = $now->copy()->subWeeks(3);
+        $rows = $this->workingSets($user, $now->copy()->subWeeks(8), $now)
+            ->where('workout_sets.weight_kg', '>', 0)
+            ->whereBetween('workout_sets.reps', [1, Formula::E1RM_MAX_REPS])
+            ->get(['workout_sets.exercise_id', 'workout_sets.workout_id', 'workout_sets.weight_kg', 'workout_sets.reps', 'workouts.finished_at']);
+
+        $stalled = [];
+        foreach ($rows->groupBy('exercise_id') as $exerciseId => $sets) {
+            // Best e1RM per session, with the session time.
+            $sessions = $sets->groupBy('workout_id')->map(fn ($g) => [
+                'at' => Carbon::parse($g->first()->finished_at),
+                'e1rm' => $g->max(fn ($s) => Formula::e1rm((float) $s->weight_kg, (int) $s->reps)),
+            ]);
+            [$recent, $before] = $sessions->partition(fn ($s) => $s['at']->gte($cut));
+            if ($recent->count() < 2 || $before->count() < 2 || $recent->max('e1rm') > $before->max('e1rm')) {
+                continue;
             }
-            arsort($sets);
+            $peak = $before->sortByDesc('e1rm')->first();
+            $stalled[] = ['exercise_id' => $exerciseId, 'best' => $peak['e1rm'], 'recent' => $recent->max('e1rm'), 'weeks' => (int) $peak['at']->diffInWeeks($now)];
+        }
+        usort($stalled, fn ($a, $b) => $b['weeks'] <=> $a['weeks']);
+        $stalled = array_slice($stalled, 0, 5);
+        $names = Exercise::withoutGlobalScopes()->whereIn('id', array_column($stalled, 'exercise_id'))->get()->keyBy('id');
 
-            return $sets;
-        });
+        return array_values(array_filter(array_map(fn ($p) => isset($names[$p['exercise_id']]) ? ['exercise' => $names[$p['exercise_id']]] + $p : null, $stalled)));
+    }
+
+    /** Totals and highlights for a month or a year (local time); records = every record set in the period. */
+    public function recap(User $user, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $workouts = $this->finished($user)->whereBetween('finished_at', [Clock::db($from), Clock::db($to)])
+            ->get(['finished_at', 'duration_seconds', 'total_volume_kg', 'total_sets']);
+
+        $top = $this->workingSets($user, $from, $to)->groupBy('workout_sets.exercise_id')
+            ->selectRaw('workout_sets.exercise_id, count(*) as c')->orderByDesc('c')->limit(3)->pluck('c', 'exercise_id');
+        $names = Exercise::withoutGlobalScopes()->whereIn('id', $top->keys())->pluck('name', 'id');
+
+        return [
+            'workouts' => $workouts->count(),
+            'minutes' => intdiv((int) $workouts->sum('duration_seconds'), 60),
+            'volume' => (float) $workouts->sum('total_volume_kg'),
+            'sets' => (int) $workouts->sum('total_sets'),
+            'days' => $workouts->map(fn ($w) => Clock::local($w->finished_at, $user)->toDateString())->unique()->count(),
+            'records' => DB::table('personal_record_history')->where('user_id', $user->id)->whereBetween('achieved_at', [Clock::db($from), Clock::db($to)])->count(),
+            'top_exercises' => $top->map(fn ($c, $id) => ['name' => $names[$id] ?? '—', 'sets' => (int) $c])->values()->all(),
+            'top_muscle' => array_key_first($this->muscleSetsBetween($user, $from, $to)),
+        ];
     }
 
     /** Set counts scaled to 0..1 for the body map (10+ weekly sets per muscle = full). */

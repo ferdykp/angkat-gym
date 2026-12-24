@@ -73,6 +73,19 @@
             <button type="button" x-data class="mb-7 flex h-11 w-full items-center justify-center gap-1.5 font-display text-[15px] font-bold tracking-wide text-muted uppercase " @click="startWorkout(null)">
                 <x-icon name="plus" class="size-4" :stroke="2.4" /> {{ __('Free workout') }}
             </button>
+            {{-- Recovery: which routine fits the muscles that are rested (WorkoutStats::recovery) --}}
+            @if ($recovery)
+                @php $recovering = collect($recovery)->filter(fn ($v) => $v >= 0.5)->keys()->map(fn ($s) => $muscleLabels[$s] ?? $s); @endphp
+                <a href="{{ route('report') }}#recovery" class="card mb-7 flex items-center gap-4 p-4">
+                    <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-field"><x-icon name="heart" class="size-5 text-accent" /></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="kicker block text-[11px]">{{ __('Recovery') }}</span>
+                        <span class="block font-semibold break-words">{{ $suggested ? __('Good fit today: :name', ['name' => Str::after($suggested->name, '· ')]) : __('Most of your program is still recovering') }}</span>
+                        @if ($recovering->isNotEmpty())<span class="block text-[13px] text-muted break-words">{{ __('Still recovering') }}: {{ $recovering->join(', ') }}</span>@endif
+                    </span>
+                    <x-icon name="chevron-right" class="size-4 shrink-0 text-muted" />
+                </a>
+            @endif
             {{-- Program --}}
             <div class="mb-3 flex items-baseline justify-between px-1">
                 <h2 class="kicker">{{ __('Your program') }}</h2>

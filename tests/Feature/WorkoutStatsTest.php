@@ -3,9 +3,15 @@
 use App\Models\BodyMeasurement;
 use App\Models\Exercise;
 use App\Models\Muscle;
+use App\Models\PersonalRecord;
+use App\Models\Routine;
+use App\Models\RoutineItem;
+use App\Models\Workout;
+use App\Services\WorkoutSession;
 use App\Services\WorkoutStats;
 use Database\Seeders\MuscleSeeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -105,4 +111,81 @@ it('buckets the calendar by the user\'s timezone', function () {
 it('does not overflow the report month on the 31st', function () {
     Carbon::setTestNow('2026-12-31 10:00:00');
     $this->actingAs($this->user)->get('/report?month=2026-02')->assertOk()->assertSee('February 2026');
+});
+
+it('fades muscle fatigue over 72 hours and suggests the most rested routine', function () {
+    finishWorkout($this, '2026-12-19 18:00', [[60, 10], [60, 10], [60, 10]]); // 4 days ago: gone
+    finishWorkout($this, '2026-12-22 18:00', [[60, 10], [60, 10], [60, 10]]); // 24 h ago
+
+    // chest: 3 sets × (1 − 24/72) = 2 → 2/6; triceps half of that.
+    expect($this->stats->recovery($this->user))->toBe(['chest' => 0.33, 'triceps' => 0.17]);
+
+    $squat = Exercise::factory()->create();
+    $squat->muscles()->attach(Muscle::where('slug', 'quadriceps')->value('id'), ['role' => 'primary']);
+    $push = Routine::factory()->for($this->user)->create(['name' => 'Push']);
+    RoutineItem::factory()->for($push)->create(['exercise_id' => $this->bench->id]);
+    $legs = Routine::factory()->for($this->user)->create(['name' => 'Legs']);
+    RoutineItem::factory()->for($legs)->create(['exercise_id' => $squat->id]);
+
+    expect($this->stats->suggestedRoutine($this->user, ['chest' => 0.9])->name)->toBe('Legs')
+        ->and($this->stats->suggestedRoutine($this->user, ['chest' => 0.9, 'quadriceps' => 0.8]))->toBeNull();
+
+    $this->actingAs($this->user)->get('/training')->assertOk()->assertSee(__('Good fit today: :name', ['name' => 'Legs']));
+});
+
+it('rates weekly sets per main muscle against 10–20', function () {
+    finishWorkout($this, '2026-12-22 10:00', array_fill(0, 12, [60, 10]));
+
+    $targets = collect($this->stats->weeklyTargets($this->user))->keyBy('slug');
+    expect($targets['chest'])->toBe(['slug' => 'chest', 'sets' => 12.0, 'status' => 'ok'])
+        ->and($targets['triceps']['status'])->toBe('low') // 6 secondary-weighted sets
+        ->and($targets['lats']['sets'])->toBe(0.0)
+        ->and($targets)->toHaveCount(count(WorkoutStats::MAIN_MUSCLES));
+});
+
+it('flags an exercise whose e1RM stalled for three weeks', function () {
+    finishWorkout($this, '2026-11-10 10:00', [[100, 5]]);
+    finishWorkout($this, '2026-11-20 10:00', [[102.5, 5]]); // peak e1RM 119.5
+    finishWorkout($this, '2026-12-10 10:00', [[100, 5]]);
+    finishWorkout($this, '2026-12-20 10:00', [[100, 5], [40, 20]]); // 20 reps: not an e1RM set
+
+    $plateau = $this->stats->plateaus($this->user);
+    expect($plateau)->toHaveCount(1)
+        ->and($plateau[0]['exercise']->id)->toBe($this->bench->id)
+        ->and($plateau[0]['best'])->toBe(119.5)
+        ->and($plateau[0]['recent'])->toBe(116.5)
+        ->and($plateau[0]['weeks'])->toBe(4);
+
+    finishWorkout($this, '2026-12-22 10:00', [[105, 5]]); // new best: no longer stalled
+    expect($this->stats->plateaus($this->user))->toBe([]);
+});
+
+it('builds a month and a year recap', function () {
+    finishWorkout($this, '2026-11-28 10:00', [[50, 10]]);
+    finishWorkout($this, '2026-12-05 10:00', [[60, 10], [60, 10]], 1800);
+    finishWorkout($this, '2026-12-05 18:00', [[60, 8]], 1800);
+
+    $month = $this->stats->recap($this->user, Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31')->endOfDay());
+    expect($month)->toMatchArray(['workouts' => 2, 'minutes' => 60, 'volume' => 1680.0, 'sets' => 3, 'days' => 1, 'top_muscle' => 'chest'])
+        ->and($month['top_exercises'])->toBe([['name' => $this->bench->name, 'sets' => 3]]);
+
+    $this->actingAs($this->user)->get('/report/recap?period=2026')->assertOk()->assertSee('2026')->assertSee($this->bench->name);
+    $this->get('/report/recap?period=2026-12')->assertOk()->assertSee(__('Share recap'));
+    $this->get('/report/recap?period=nonsense')->assertOk();
+    $this->get('/report')->assertOk()->assertSee(__('Recovery'))->assertSee(__('Weekly sets per muscle'));
+});
+
+it('counts every record set in a recap period, even ones beaten later, and rebuilds that history on delete', function () {
+    finishWorkout($this, '2026-11-28 10:00', [[50, 10]]); // first ever: reps, weight, e1RM, set volume
+    finishWorkout($this, '2026-12-05 10:00', [[60, 10]]); // weight, e1RM, set volume
+    finishWorkout($this, '2026-12-06 10:00', [[70, 10]]); // beats them again
+
+    $december = fn () => $this->stats->recap($this->user, Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31')->endOfDay())['records'];
+    expect($december())->toBe(6)
+        ->and($this->stats->recap($this->user, Carbon::parse('2026-11-01'), Carbon::parse('2026-11-30')->endOfDay())['records'])->toBe(4);
+
+    app(WorkoutSession::class)->delete(Workout::withoutGlobalScopes()->latest('finished_at')->first());
+    expect($december())->toBe(3)
+        ->and(DB::table('personal_record_history')->count())->toBe(7)
+        ->and(PersonalRecord::withoutGlobalScopes()->where('type', 'max_weight')->value('value'))->toEqual(60);
 });

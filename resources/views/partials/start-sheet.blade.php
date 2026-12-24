@@ -1,5 +1,6 @@
 {{-- Global Start sheet, opened by the ember button in the tab bar. Data: AppServiceProvider view composer. --}}
-<div x-data="{ open: false, local: null, busy: null }" @start-open.window="open = true; local = (await openSessions())[0] ?? null">
+<div x-data="{ open: false, local: null, busy: null }" @start-open.window="open = true; local = (await openSessions())[0] ?? null"
+     x-init="new URLSearchParams(location.search).has('start') && $nextTick(() => $dispatch('start-open'))">
     <x-sheet show="open" :title="__('Start training')">
         @php($resume = $startOpen ? ['href' => route('workouts.session', ['id' => $startOpen->client_uuid]), 'name' => $startOpen->name] : null)
         <template x-if="{{ $resume ? 'true' : 'local' }}">

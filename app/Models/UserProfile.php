@@ -34,6 +34,8 @@ class UserProfile extends Model
             'deadlift_1rm' => 'float',
             'sound_enabled' => 'boolean',
             'vibration_enabled' => 'boolean',
+            'voice_enabled' => 'boolean',
+            'reminded_on' => 'date',
             'has_seen_workout_guide' => 'boolean',
         ];
     }

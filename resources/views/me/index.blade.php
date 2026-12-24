@@ -68,7 +68,35 @@
                 <label class="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2.5">
                     <span class="flex items-center gap-3"><x-icon name="vibrate" class="size-5 text-muted" />{{ __('Vibration') }}</span>{!! $toggle('vibration_enabled', $profile->vibration_enabled, __('Vibration')) !!}
                 </label>
+                <label class="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2.5">
+                    <span class="flex items-center gap-3"><x-icon name="volume" class="size-5 text-muted" /><span><span class="block">{{ __('Voice countdown') }}</span><span class="block text-[13px] text-muted">{{ __('Says 3, 2, 1 and the next set out loud') }}</span></span></span>{!! $toggle('voice_enabled', $profile->voice_enabled, __('Voice countdown')) !!}
+                </label>
             </form>
+
+            {{-- Notifications: Web Push for this device + daily reminder on training days --}}
+            <h2 class="section-title">{{ __('Notifications') }}</h2>
+            <section class="list-group mb-8">
+                @if (config('services.webpush.public_key'))
+                    <div class="flex min-h-12 flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+                         x-data="{ on: false, busy: false, blocked: false }"
+                         x-init="blocked = 'Notification' in window && Notification.permission === 'denied'; on = !!(await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription())">
+                        <span class="flex items-center gap-3"><x-icon name="smartphone" class="size-5 text-muted" />
+                            <span><span class="block">{{ __('Push on this device') }}</span>
+                                <span class="block text-[13px] text-muted" x-text="blocked ? @js(__('Blocked in the browser settings')) : @js(__('Rest alerts on a locked phone and reminders'))"></span></span>
+                        </span>
+                        <button type="button" class="btn-ghost btn-sm" :disabled="busy || blocked" :aria-pressed="on"
+                                @click="busy = true; try { on ? await pushUnsubscribe() : await pushSubscription(true); on = !!(await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription()) } finally { busy = false }"
+                                x-text="on ? @js(__('Turn off')) : @js(__('Turn on'))"></button>
+                    </div>
+                @endif
+                <form method="POST" action="{{ route('me.settings') }}" class="flex min-h-12 flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+                    @csrf @method('PUT')
+                    <label for="reminder_time" class="flex items-center gap-3"><x-icon name="bell" class="size-5 text-muted" />
+                        <span><span class="block">{{ __('Training reminder') }}</span><span class="block text-[13px] text-muted">{{ __('On your training days, unless you already trained') }}</span></span>
+                    </label>
+                    <input id="reminder_time" type="time" name="reminder_time" value="{{ $profile->reminder_time ? substr($profile->reminder_time, 0, 5) : '' }}" class="h-9 rounded-[10px] bg-field px-3 text-sm font-medium tabular-nums" onchange="this.form.requestSubmit()">
+                </form>
+            </section>
 
             {{-- Language --}}
             <h2 class="section-title">{{ __('Language') }}</h2>

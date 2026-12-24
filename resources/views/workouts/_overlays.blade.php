@@ -48,6 +48,12 @@
         <button type="button" class="list-row" @click="ti = menu; menu = null; $dispatch('open-picker', { multiple: false, context: 'session-replace' })"><x-icon name="swap" class="size-5 text-muted" /> {{ __('Replace exercise') }}</button>
         <button type="button" class="list-row" @click="ti = menu; menu = null; sheet = 'note'"><x-icon name="note" class="size-5 text-muted" /> {{ __('Note') }}</button>
         <button type="button" class="list-row" @click="ti = menu; menu = null; sheet = 'rest'"><x-icon name="timer" class="size-5 text-muted" /> {{ __('Change rest time') }}</button>
+        <template x-if="menu !== null && type(s.exercises[menu]) === 'weight_reps'">
+            <span class="contents">
+                <button type="button" class="list-row" x-show="!hasWarmup(s.exercises[menu])" @click="addWarmups(menu)"><x-icon name="flame" class="size-5 text-gold" /> {{ __('Add warm-up sets') }}</button>
+                <button type="button" class="list-row" @click="openPlates(menu)"><x-icon name="dumbbell" class="size-5 text-muted" /> {{ __('Plate calculator') }}</button>
+            </span>
+        </template>
         <button type="button" class="list-row" x-show="menu > 0" @click="moveExercise(menu, -1)"><x-icon name="arrow-up" class="size-5 text-muted" /> {{ __('Move up') }}</button>
         <button type="button" class="list-row" x-show="menu < s.exercises.length - 1" @click="moveExercise(menu, 1)"><x-icon name="arrow-down" class="size-5 text-muted" /> {{ __('Move down') }}</button>
         <a class="list-row" :href="'/exercises/' + s.exercises[menu]?.exercise_id + '?tab=history'"><x-icon name="history" class="size-5 text-muted" /> {{ __('View history') }}</a>
@@ -75,6 +81,36 @@
             @endforeach
         </div>
     </template>
+</x-sheet>
+
+{{-- Plate calculator: what goes on each side of the bar --}}
+<x-sheet show="sheet === 'plates'" close="sheet = null" :title="__('Plate calculator')">
+    <div x-show="sheet === 'plates'">
+        <label class="block">
+            <span class="kicker text-[11px]">{{ __('Total weight') }} (<span x-text="unit"></span>)</span>
+            <input type="number" inputmode="decimal" step="0.5" min="0" class="input num mt-1.5 text-center text-2xl" x-model.number="plateTotal">
+        </label>
+        <p class="kicker mt-4 mb-1.5 text-[11px]">{{ __('Bar') }}</p>
+        <div class="segmented text-[13px]" role="radiogroup" aria-label="{{ __('Bar') }}">
+            <template x-for="b in bars" :key="b">
+                <button type="button" role="radio" class="seg h-9 flex-1" :class="bar === b && 'seg-on'" :aria-checked="bar === b" @click="setBar(b)" x-text="b ? fmt(b) + ' ' + unit : @js(__('No bar'))"></button>
+            </template>
+        </div>
+        {{-- One side of the bar, heaviest plate innermost; plate height follows its weight. --}}
+        <div class="mt-5 flex h-36 items-center rounded-[20px] bg-field px-4" role="img" :aria-label="@js(__('Per side')) + ': ' + (plates.plates.map(fmt).join(' + ') || '—')">
+            <span class="h-4 w-6 shrink-0 rounded-l bg-muted/50"></span>
+            <span class="h-8 w-2 shrink-0 rounded-sm bg-muted"></span>
+            <template x-for="(p, i) in plates.plates" :key="i">
+                <span class="num -ml-px flex w-7 shrink-0 items-center justify-center rounded-md bg-ink text-[11px] text-surface ring-1 ring-field" :style="`height: ${30 + 60 * p / (unit === 'lbs' ? 45 : 25)}%`" x-text="fmt(p)"></span>
+            </template>
+            <span class="h-4 min-w-6 flex-1 rounded-r bg-muted/50"></span>
+        </div>
+        <p class="mt-3 text-center"><span class="kicker text-[11px]">{{ __('Per side') }}</span>
+            <span class="num block text-2xl" x-text="plates.plates.length ? plates.plates.map(fmt).join(' + ') + ' ' + unit : (plateTotal > 0 && plateTotal <= (bar ?? 0) ? @js(__('Bar only')) : '—')"></span></p>
+        <p x-show="plates.rest > 0" class="mt-2 flex justify-center gap-1.5 text-sm text-muted">
+            <x-icon name="alert" class="size-4 shrink-0 translate-y-0.5 text-gold" /><span x-text="@js(__('Cannot load exactly:')) + ' ' + fmt(plates.rest) + ' ' + unit + ' ' + @js(__('left over'))"></span>
+        </p>
+    </div>
 </x-sheet>
 
 {{-- Set type --}}
